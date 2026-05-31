@@ -3,11 +3,11 @@
     "cifar10c_gaussian_tent": {
       "results": {
         "mc_dropout": {
-          "ece_percent": 1.1018194958567653,
+          "ece_percent": 1.1018200638890279,
           "accuracy_percent": 72.22
         },
         "sicl": {
-          "ece_percent": 28.135900519788265,
+          "ece_percent": 8.528999717496335,
           "accuracy_percent": 71.76
         }
       }
