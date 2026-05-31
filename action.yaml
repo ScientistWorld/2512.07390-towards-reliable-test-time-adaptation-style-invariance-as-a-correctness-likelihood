@@ -1,6 +1,6 @@
 # The scheduler reads this file after the turn ends.
-action: submit
+action: done
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Rerun packaged SICL reproduction, regenerate train/test split scores, and validate core-claim-plus evidence."
+notes: "Removed shared-cache fallbacks and made download.sh use portable public fetch paths."
