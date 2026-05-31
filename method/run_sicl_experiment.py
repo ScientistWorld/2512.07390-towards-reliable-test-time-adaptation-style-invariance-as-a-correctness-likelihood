@@ -181,7 +181,7 @@ def parse_args():
     parser.add_argument("--dropout", type=float, default=0.1)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--train-limit", type=int, default=0)
-    parser.add_argument("--eval-limit", type=int, default=5000)
+    parser.add_argument("--eval-limit", type=int, default=10000)
     parser.add_argument("--corruption", default="gaussian_noise")
     parser.add_argument("--severity", type=int, default=5)
     parser.add_argument("--num-variants", type=int, default=20)

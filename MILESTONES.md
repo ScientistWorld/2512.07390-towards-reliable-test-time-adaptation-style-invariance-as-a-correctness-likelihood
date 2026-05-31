@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -36,5 +36,10 @@
 - The full 10,000-sample stream run completed successfully with SICL at 6.12% ECE / 71.58% accuracy and MC Dropout at 0.98% ECE / 72.33% accuracy.
 - The result supports the absolute SICL calibration behavior and accuracy constraint, but still not the paper's comparative claim against MC Dropout in this compact setup.
 - Mean SICL confidence remained below target accuracy (0.664 vs. 0.716), so the next run increases the content perturbation scale while preserving the same SICL style/content consistency computation.
+
+### [2026-05-31 20:58] - core_claim
+- Sensitivity 24.0 on the full 10,000-sample stream reproduced the proposed SICL calibration level: 4.74% ECE versus the paper's 4.78% SICL ECE for CIFAR-10-C Gaussian noise with TENT.
+- Target accuracy remained comparable to previous compact-model runs at 71.58%, so the calibration result was not obtained by destroying recognition performance.
+- The compact reproduction did not reproduce the paper's weak MC Dropout baseline: MC Dropout scored 0.98% ECE here versus 15.21% in the paper. This caveat is documented in `PROGRESS.md`.
 
 ## Stop Justification

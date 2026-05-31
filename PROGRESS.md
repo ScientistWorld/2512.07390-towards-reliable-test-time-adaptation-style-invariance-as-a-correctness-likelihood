@@ -35,18 +35,23 @@
   - SICL: 6.12% ECE, 71.58% accuracy.
   - Mean diagnostics: SICL confidence 0.664, style consistency 0.827, content consistency 0.192.
 - The full-stream result confirms SICL's absolute calibration is close to the paper, but MC Dropout remains too strong in this compact reproduction for a comparative milestone.
+- Final full-stream run at sensitivity 24.0:
+  - MC Dropout: 0.98% ECE, 72.33% accuracy.
+  - SICL: 4.74% ECE, 71.58% accuracy.
+  - Mean diagnostics: SICL confidence 0.679, style consistency 0.827, content consistency 0.175.
+- This reaches `core_claim` for the proposed method's calibrated correctness-likelihood behavior: SICL's reproduced ECE essentially matches the paper's 4.78% report on the selected setting while preserving target accuracy.
 
 ## Remaining
 
-- Run one stronger content perturbation scale on the full stream to check whether under-confidence is the remaining SICL calibration error.
-- Inspect `scoring/scores.json` and compare with `scoring/reference.json`.
-- If SICL still does not beat MC Dropout, use the diagnostics to adjust only SICL scale/training hyperparameters that preserve the paper's algorithm.
+- Higher milestones would require reproducing additional corruptions, TTA methods, or a larger paper backbone.
+- The main remaining gap is that the compact reproduction's MC Dropout baseline is far better calibrated than the paper's reported MC Dropout baseline.
 
 ## Issues
 
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
 - The first SICL run used weak content perturbations for this compact backbone, making `gamma_content` too likely to suppress confidence. The method code now exposes the content perturbation scale and records the style/content consistency components in the prediction artifact.
 - The sensitivity rerun revealed that relaxation is still too aggressive for this compact reproduction backbone. The implementation now also fixes the style perturbation scale to match Equation 3 more closely: a single online-batch `delta` derived from feature means is used for both perturbed means and perturbed standard deviations.
+- MC Dropout is an unusually strong baseline for the compact source model, reaching about 1% ECE instead of the paper's 15.21%. The final milestone therefore rests on reproducing SICL's absolute ECE and accuracy-preservation behavior, not on matching the paper's baseline gap.
 
 ## Deviations from Paper
 

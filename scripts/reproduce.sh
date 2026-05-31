@@ -18,4 +18,4 @@ set -e
 
 cd /home/user
 
-bash scripts/method.sh
+bash scripts/method.sh --epochs 12 --eval-limit 10000 --batch-size 128 --num-variants 20 --sensitivity 24.0

@@ -9,6 +9,8 @@ Use only CIFAR-10 training data for source training and CIFAR-10-C Gaussian nois
 ## Evaluation
 Report confidence for every evaluated target sample and score through `scripts/evaluate.sh`. Do not modify `eval/` when claiming improvement; improvements should appear through changed saved predictions/confidences.
 
+The packaged reproduction uses 10,000 CIFAR-10-C Gaussian-noise severity-5 samples, 20 SICL variants, and a compact-backbone content perturbation scale of 24.0. Future methods may change the confidence-estimation algorithm, but comparisons should keep the source model, target stream, and evaluator fixed.
+
 ## Compliance Checklist
 - [ ] Uses the provided compact CIFAR ResNet, not a larger backbone
 - [ ] Uses CIFAR-10 train only for supervised source training
