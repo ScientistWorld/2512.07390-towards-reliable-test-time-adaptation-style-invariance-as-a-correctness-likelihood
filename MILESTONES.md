@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-05-31 21:21] - method_runs
+- The refresh job produced a real Gaussian artifact and scores, then was killed by cluster reassignment before scoring the dynamic artifact.
+- Added `scripts/score_existing.sh` so existing real artifacts can be combined and validated in a CPU-only job.
+- Submitting a score-only job to write complete Gaussian plus dynamic `scores.json` before restoring a higher milestone.
+
 ### [2026-05-31 21:12] - method_runs
 - Continuation audit reset the milestone one level below the previous claim.
 - The method implementation is a real SICL reproduction, but `scoring/scores.json` is stale and currently contains only the dynamic-stream target.

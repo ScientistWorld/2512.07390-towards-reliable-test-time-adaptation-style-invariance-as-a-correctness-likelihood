@@ -50,7 +50,11 @@
   - MC Dropout: 12.93% ECE, 74.18% accuracy.
   - SICL: 7.52% ECE, 74.18% accuracy.
   - The result tracks the paper's dynamic CIFAR-10-C/TENT ordering (MC Dropout 15.4%, SICL 5.9%) while using the compact reproduction backbone.
-- The next submitted job reruns `scripts/reproduce.sh`, which refreshes both Gaussian and dynamic artifacts and validates a combined `scores.json`.
+- The GPU refresh job completed the Gaussian artifact before the cluster orphaned it:
+  - MC Dropout: 12.05% ECE, 71.58% accuracy.
+  - SICL: 4.74% ECE, 71.58% accuracy.
+  - The job was killed before combining Gaussian and dynamic artifacts into one `scores.json`.
+- The next submitted job is CPU-only and runs `scripts/score_existing.sh` to score the real Gaussian and dynamic artifacts together without rerunning inference.
 
 ## Remaining
 
@@ -59,7 +63,7 @@
 
 ## Issues
 
-- Current continuation audit found `scoring/scores.json` is stale after the multi-artifact evaluator change: it contains `cifar10c_dynamic_tent` only, while `TARGETS.md` also lists `cifar10c_gaussian_tent`. The next job reruns `scripts/reproduce.sh` and validates the combined score file.
+- Current continuation audit found `scoring/scores.json` is stale after the multi-artifact evaluator change: it contains `cifar10c_gaussian_tent` only, while `TARGETS.md` also lists `cifar10c_dynamic_tent`. The next job runs a score-only pass over both existing artifacts and validates the combined score file.
 - Continuation audit found that `scoring/scores.json` omitted the MSP and MC Dropout confidence outputs present in the saved artifact. The evaluator has been fixed to score every saved estimator so the comparative calibration claim cannot be hidden.
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
 - The first SICL run used weak content perturbations for this compact backbone, making `gamma_content` too likely to suppress confidence. The method code now exposes the content perturbation scale and records the style/content consistency components in the prediction artifact.

@@ -13,5 +13,5 @@ set -e
 
 cd /home/user
 
-bash scripts/reproduce.sh
+bash scripts/score_existing.sh
 python validate.py --compare
