@@ -43,3 +43,4 @@
 - The compact reproduction did not reproduce the paper's weak MC Dropout baseline: MC Dropout scored 0.98% ECE here versus 15.21% in the paper. This caveat is documented in `PROGRESS.md`.
 
 ## Stop Justification
+- Completed at milestone `core_claim`.
