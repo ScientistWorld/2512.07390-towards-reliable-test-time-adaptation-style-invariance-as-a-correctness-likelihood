@@ -17,4 +17,9 @@
 - Reproduced scores were not yet supportive of the core claim: MC Dropout reached 1.39% ECE / 72.82% accuracy, while SICL reached 57.88% ECE / 71.82% accuracy on the 5,000-sample Gaussian-noise stream.
 - Added the paper's SICL content sensitivity scale and component diagnostics to investigate and correct the over-penalized SICL confidence estimates.
 
+### [2026-05-31 20:48] - method_runs
+- The sensitivity rerun completed successfully and improved SICL ECE from 57.88% to 28.14%, but SICL remained worse than MC Dropout and did not reach `core_claim`.
+- Diagnostics showed mean SICL confidence of 0.454 versus 71.76% accuracy, with mean style consistency 0.836 and content consistency 0.431.
+- Corrected the style perturbation implementation to use the paper's single batch-level `delta` scale for both `mu` and `sigma`, and prepared a stronger content perturbation rerun for the compact backbone.
+
 ## Stop Justification

@@ -12,10 +12,7 @@ def sicl_confidence(model, images, num_variants=20, seed=0, sensitivity=3.0, ret
 
     mu = feature.mean(dim=(2, 3), keepdim=True)
     sigma = feature.var(dim=(2, 3), keepdim=True, unbiased=False).add(1e-6).sqrt()
-    batch_mu_scale = mu.squeeze(-1).squeeze(-1).std(dim=0, unbiased=False).view(1, -1, 1, 1)
-    batch_sigma_scale = sigma.squeeze(-1).squeeze(-1).std(dim=0, unbiased=False).view(1, -1, 1, 1)
-    batch_mu_scale = batch_mu_scale.clamp_min(1e-4)
-    batch_sigma_scale = batch_sigma_scale.clamp_min(1e-4)
+    style_scale = mu.squeeze(-1).squeeze(-1).std(dim=0, unbiased=False).view(1, -1, 1, 1).clamp_min(1e-4)
 
     style_matches = torch.zeros(images.size(0), device=images.device)
     content_matches = torch.zeros(images.size(0), device=images.device)
@@ -25,8 +22,8 @@ def sicl_confidence(model, images, num_variants=20, seed=0, sensitivity=3.0, ret
     for _ in range(num_variants):
         eps_mu = torch.randn(mu.shape, device=images.device, generator=generator)
         eps_sigma = torch.randn(sigma.shape, device=images.device, generator=generator)
-        perturbed_mu = mu + batch_mu_scale * eps_mu
-        perturbed_sigma = (sigma + batch_sigma_scale * eps_sigma).clamp_min(1e-4)
+        perturbed_mu = mu + style_scale * eps_mu
+        perturbed_sigma = (sigma + style_scale * eps_sigma).clamp_min(1e-4)
         style_feature = perturbed_sigma * whitened + perturbed_mu
         style_pred = model(images, feature_override=style_feature).argmax(dim=1)
         style_matches += (style_pred == original_pred).float()

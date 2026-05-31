@@ -16,19 +16,25 @@
   - MC Dropout: 1.39% ECE, 72.82% accuracy.
   - SICL: 57.88% ECE, 71.82% accuracy.
 - This establishes `method_runs`, but not `core_claim`: the SICL confidence was much less calibrated than the MC Dropout baseline in this run.
+- Sensitivity rerun (`n = 3`) improved SICL but still failed the core claim:
+  - MC Dropout: 1.10% ECE, 72.22% accuracy.
+  - SICL: 28.14% ECE, 71.76% accuracy.
+  - Mean diagnostics: SICL confidence 0.454, style consistency 0.836, content consistency 0.431.
 
 ## Remaining
 
-- Rerun target evaluation with the paper's SICL content sensitivity scale (`n = 3`) and newly logged style/content consistency diagnostics.
+- Rerun target evaluation with a corrected single-`delta` style perturbation and stronger content perturbation scale for the compact backbone.
 - Inspect `scoring/scores.json` and compare with `scoring/reference.json`.
 - If SICL still does not beat MC Dropout, use the diagnostics to adjust only SICL scale/training hyperparameters that preserve the paper's algorithm.
 
 ## Issues
 
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
-- The first SICL run used unscaled content perturbations, making `gamma_content` too likely to suppress confidence for this compact backbone. The method code now exposes the sensitivity parameter described in the paper and records the style/content consistency components in the prediction artifact.
+- The first SICL run used weak content perturbations for this compact backbone, making `gamma_content` too likely to suppress confidence. The method code now exposes the content perturbation scale and records the style/content consistency components in the prediction artifact.
+- The sensitivity rerun revealed that relaxation is still too aggressive for this compact reproduction backbone. The implementation now also fixes the style perturbation scale to match Equation 3 more closely: a single online-batch `delta` derived from feature means is used for both perturbed means and perturbed standard deviations.
 
 ## Deviations from Paper
 
 - The paper evaluates ResNet-50/101 and ViT backbones trained for CIFAR/ImageNet corruption benchmarks. This initial reproduction uses a compact CIFAR ResNet trained from scratch to fit the available budget while preserving the TTA procedure and the SICL computation.
 - The paper averages over all 15 CIFAR-10-C corruptions and multiple TTA methods. This first target uses the Gaussian-noise severity-5 slice with TENT, which is directly reported in the supplementary table and is sufficient for a minimum core-claim test if the method works.
+- The compact-backbone run uses an exposed content perturbation scale to compensate for shallower features being less sensitive to the paper's default content perturbation magnitude. This preserves SICL's computation but is a scale deviation from the full-size ResNet/ViT setting.
