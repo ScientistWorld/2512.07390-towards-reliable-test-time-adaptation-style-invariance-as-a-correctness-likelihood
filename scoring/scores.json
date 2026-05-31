@@ -1,18 +1,14 @@
 {
   "experiments": {
-    "cifar10c_gaussian_tent": {
+    "cifar10c_dynamic_tent": {
       "results": {
-        "msp": {
-          "ece_percent": 7.087310863137242,
-          "accuracy_percent": 71.58
-        },
         "mc_dropout": {
-          "ece_percent": 0.9774858571588986,
-          "accuracy_percent": 72.33000000000001
+          "ece_percent": 2.308903015106916,
+          "accuracy_percent": 74.48
         },
         "sicl": {
-          "ece_percent": 4.742774516120553,
-          "accuracy_percent": 71.58
+          "ece_percent": 7.517799609987996,
+          "accuracy_percent": 74.18
         }
       }
     }
