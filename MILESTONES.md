@@ -1,8 +1,14 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim_plus**
 
 ## Progress Log
+
+### [2026-05-31 21:22] - core_claim_plus
+- CPU scoring job completed successfully and wrote a combined `scoring/scores.json` for both selected experiments.
+- Gaussian CIFAR-10-C/TENT: SICL ECE 4.74% versus MC Dropout 12.05%, with both at 71.58% accuracy.
+- Dynamic CIFAR-10-C/TENT: SICL ECE 7.52% versus MC Dropout 12.93%, with both at 74.18% accuracy.
+- Validation passed, including artifact-based evaluation and `eval/` separation from `method/`.
 
 ### [2026-05-31 21:21] - method_runs
 - The refresh job produced a real Gaussian artifact and scores, then was killed by cluster reassignment before scoring the dynamic artifact.
@@ -20,4 +26,4 @@
 - Packaged artifact-based evaluation so `eval/` reads saved predictions and remains independent of `method/`.
 
 ## Stop Justification
-- Not stopped; next submitted job refreshes both selected experiments with combined scoring.
+- Stopping at `core_claim_plus`: the paper's core SICL calibration claim is reproduced on the fixed Gaussian corruption stream and an additional dynamic corruption stream, with accuracy preserved and the packaged evaluator validated. Higher milestones would require broader reproduction across additional backbones, all CIFAR-10-C corruption averages, or more TTA baselines.

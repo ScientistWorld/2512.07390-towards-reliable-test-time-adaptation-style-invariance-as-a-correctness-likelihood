@@ -55,15 +55,20 @@
   - SICL: 4.74% ECE, 71.58% accuracy.
   - The job was killed before combining Gaussian and dynamic artifacts into one `scores.json`.
 - The next submitted job is CPU-only and runs `scripts/score_existing.sh` to score the real Gaussian and dynamic artifacts together without rerunning inference.
+- Combined CPU scoring job succeeded and `python validate.py --compare` passed:
+  - Gaussian CIFAR-10-C/TENT: MC Dropout 12.05% ECE / 71.58% accuracy; SICL 4.74% ECE / 71.58% accuracy.
+  - Dynamic CIFAR-10-C/TENT: MC Dropout 12.93% ECE / 74.18% accuracy; SICL 7.52% ECE / 74.18% accuracy.
+  - This supports `core_claim_plus`: SICL improves calibration over the MC Dropout baseline on two selected streams while preserving task accuracy.
 
 ## Remaining
 
 - Higher milestones would require reproducing additional TTA methods, a larger paper backbone, or the full average over all benign corruption-specific runs.
 - The main remaining gap is scale: this workspace uses a compact CIFAR ResNet rather than the paper's ResNet-50/101 and ViT backbones.
+- The reusable gym is functional: `scripts/reproduce.sh` regenerates method artifacts, `scripts/score_existing.sh` can rescore existing artifacts, and `scripts/evaluate.sh` remains the standard artifact evaluator.
 
 ## Issues
 
-- Current continuation audit found `scoring/scores.json` is stale after the multi-artifact evaluator change: it contains `cifar10c_gaussian_tent` only, while `TARGETS.md` also lists `cifar10c_dynamic_tent`. The next job runs a score-only pass over both existing artifacts and validates the combined score file.
+- Resolved: the previous stale `scoring/scores.json` problem is fixed. It now contains both `cifar10c_gaussian_tent` and `cifar10c_dynamic_tent`, each with MC Dropout and SICL scores.
 - Continuation audit found that `scoring/scores.json` omitted the MSP and MC Dropout confidence outputs present in the saved artifact. The evaluator has been fixed to score every saved estimator so the comparative calibration claim cannot be hidden.
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
 - The first SICL run used weak content perturbations for this compact backbone, making `gamma_content` too likely to suppress confidence. The method code now exposes the content perturbation scale and records the style/content consistency components in the prediction artifact.
