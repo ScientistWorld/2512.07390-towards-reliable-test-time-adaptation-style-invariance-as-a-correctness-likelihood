@@ -41,4 +41,4 @@
 - Packaged artifact-based evaluation so `eval/` reads saved predictions and remains independent of `method/`.
 
 ## Stop Justification
-- Final verification complete. The workspace is packaged and validated for the compact `core_claim_plus` research gym.
+- Completed at milestone `core_claim_plus`.
