@@ -1,9 +1,5 @@
-# This iteration writes files only — do NOT submit compute jobs.
-# Once you set action to 'done', STOP immediately.
-# Do NOT sleep, poll, or wait. The system reads this file
-# only after your turn ends.
-action: done
+# The scheduler reads this file after the turn ends.
+action: submit
 gpus: 0
 test: false
-milestone: core_claim_plus
-notes: "Improvements: fixed inferable test complement split, added AUROC and balanced-accuracy triangulation, hardened confidence validation and script shell settings. Notes: see DESIGN_NOTES.md."
+notes: "Run evaluate_train.sh and evaluate_test.sh against all existing prediction artifacts to populate split scores."
