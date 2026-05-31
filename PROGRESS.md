@@ -44,11 +44,15 @@
   - MC Dropout: 2.31% ECE, 74.48% accuracy.
   - SICL: 7.52% ECE, 74.18% accuracy.
   - The MC Dropout baseline has been corrected to use prediction-consistency correctness likelihood across dropout candidates, matching the ensemble calibration protocol used for SICL.
+- Corrected dynamic-stream rerun supports the comparative core claim:
+  - MC Dropout: 12.93% ECE, 74.18% accuracy.
+  - SICL: 7.52% ECE, 74.18% accuracy.
+  - The result tracks the paper's dynamic CIFAR-10-C/TENT ordering (MC Dropout 15.4%, SICL 5.9%) while using the compact reproduction backbone.
 
 ## Remaining
 
-- Higher milestones would require reproducing additional corruptions, TTA methods, or a larger paper backbone.
-- The main remaining gap is that the compact reproduction's MC Dropout baseline is far better calibrated than the paper's reported MC Dropout baseline.
+- Higher milestones would require reproducing additional TTA methods, a larger paper backbone, or the full average over all benign corruption-specific runs.
+- The main remaining gap is scale: this workspace uses a compact CIFAR ResNet rather than the paper's ResNet-50/101 and ViT backbones.
 
 ## Issues
 
