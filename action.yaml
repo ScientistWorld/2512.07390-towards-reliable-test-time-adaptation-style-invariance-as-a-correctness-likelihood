@@ -1,5 +1,5 @@
 action: submit
-gpus: 0
+gpus: 1
 test: true
 milestone: method_runs
-notes: "Audit fix: rescore the existing prediction artifact with MSP, MC Dropout, and SICL included, then run validate.py --compare."
+notes: "Run the added dynamic CIFAR-10-C/TENT experiment with SICL and MC Dropout scored honestly; this targets the paper's comparative dynamic-stream core claim."

@@ -10,5 +10,15 @@ set -e
 
 cd /home/user
 
+OUTPUT_DIR="outputs/sicl_cifar10c_gaussian_tent"
+PREV=""
+for ARG in "$@"; do
+  if [ "$PREV" = "--output-dir" ]; then
+    OUTPUT_DIR="$ARG"
+    break
+  fi
+  PREV="$ARG"
+done
+
 python -m method.run_sicl_experiment "$@"
-bash scripts/evaluate.sh outputs/sicl_cifar10c_gaussian_tent/predictions.npz
+bash scripts/evaluate.sh "$OUTPUT_DIR/predictions.npz"

@@ -36,12 +36,14 @@ def evaluate_predictions(input_path, output_path):
     data = np.load(input_path, allow_pickle=True)
     labels = data["labels"]
     results = {}
-    for method_name in ("msp", "mc_dropout", "sicl"):
+    for method_name in ("mc_dropout", "sicl"):
         pred_key = f"{method_name}_pred"
         conf_key = f"{method_name}_conf"
         if pred_key in data and conf_key in data:
             results[method_name] = summarize_method(labels, data[pred_key], data[conf_key])
-    scores = {"experiments": {"cifar10c_gaussian_tent": {"results": results}}}
+    metadata = data["metadata"].item() if "metadata" in data else {}
+    experiment_name = metadata.get("experiment", "cifar10c_gaussian_tent")
+    scores = {"experiments": {experiment_name: {"results": results}}}
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w") as handle:
         json.dump(scores, handle, indent=2)

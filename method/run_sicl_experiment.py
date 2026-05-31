@@ -11,6 +11,7 @@ from data.cifar_loaders import (
     load_cifar10_train,
     load_cifar10_test,
     load_cifar10c,
+    load_cifar10c_dynamic,
     resolve_dataset_path,
 )
 from method.model import CifarResNet, configure_tent, entropy_loss
@@ -80,7 +81,17 @@ def train_source(args, device):
 
 def evaluate_stream(args, device):
     c10c_root = resolve_dataset_path("cifar10c")
-    images, labels = load_cifar10c(c10c_root, args.corruption, args.severity, limit=args.eval_limit)
+    if args.stream == "dynamic":
+        images, labels = load_cifar10c_dynamic(
+            c10c_root,
+            severity=args.severity,
+            limit=args.eval_limit,
+            seed=args.seed,
+        )
+        experiment_name = "cifar10c_dynamic_tent"
+    else:
+        images, labels = load_cifar10c(c10c_root, args.corruption, args.severity, limit=args.eval_limit)
+        experiment_name = "cifar10c_gaussian_tent"
     loader = DataLoader(
         ArrayCIFAR(images, labels, train=False),
         batch_size=args.batch_size,
@@ -145,7 +156,9 @@ def evaluate_stream(args, device):
     output_dir.mkdir(parents=True, exist_ok=True)
     payload = {key: np.concatenate(value, axis=0) for key, value in outputs.items()}
     payload["metadata"] = {
+        "experiment": experiment_name,
         "dataset": "CIFAR-10-C",
+        "stream": args.stream,
         "corruption": args.corruption,
         "severity": args.severity,
         "adaptation": args.adapt,
@@ -183,6 +196,7 @@ def parse_args():
     parser.add_argument("--train-limit", type=int, default=0)
     parser.add_argument("--eval-limit", type=int, default=10000)
     parser.add_argument("--corruption", default="gaussian_noise")
+    parser.add_argument("--stream", choices=["benign", "dynamic"], default="benign")
     parser.add_argument("--severity", type=int, default=5)
     parser.add_argument("--num-variants", type=int, default=20)
     parser.add_argument("--sensitivity", type=float, default=24.0)

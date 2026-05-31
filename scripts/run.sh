@@ -13,5 +13,5 @@ set -e
 
 cd /home/user
 
-bash scripts/evaluate.sh outputs/sicl_cifar10c_gaussian_tent/predictions.npz
+bash scripts/method.sh --stream dynamic --output-dir outputs/sicl_cifar10c_dynamic_tent --epochs 12 --eval-limit 10000 --batch-size 128 --num-variants 20 --sensitivity 24.0
 python validate.py --compare

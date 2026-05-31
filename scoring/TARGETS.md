@@ -6,6 +6,12 @@ Tests whether confidence estimates remain calibrated for a CIFAR-10 classifier a
 - **Scored method**: `sicl`
 - **How to run**: `bash scripts/method.sh`, then `bash scripts/evaluate.sh`
 
+## Primary: cifar10c_dynamic_tent
+Tests whether confidence estimates remain calibrated when the target stream shifts among multiple CIFAR-10-C corruption types with temporal correlation.
+- **Metric**: `ece_percent` (lower is better)
+- **Scored methods**: `sicl`, `mc_dropout`
+- **How to run**: `bash scripts/method.sh --stream dynamic --output-dir outputs/sicl_cifar10c_dynamic_tent`, then `bash scripts/evaluate.sh outputs/sicl_cifar10c_dynamic_tent/predictions.npz`
+
 ## Constraint: cifar10c_gaussian_tent
 The calibrated system must preserve the target classification task rather than lowering calibration error by destroying recognition performance.
 - **Metric**: `accuracy_percent` (higher is better)

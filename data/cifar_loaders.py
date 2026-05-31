@@ -9,6 +9,23 @@ from torch.utils.data import Dataset
 
 CIFAR10_MEAN = torch.tensor([0.4914, 0.4822, 0.4465]).view(3, 1, 1)
 CIFAR10_STD = torch.tensor([0.2470, 0.2435, 0.2616]).view(3, 1, 1)
+CIFAR10C_CORRUPTIONS = (
+    "gaussian_noise",
+    "shot_noise",
+    "impulse_noise",
+    "defocus_blur",
+    "glass_blur",
+    "motion_blur",
+    "zoom_blur",
+    "snow",
+    "frost",
+    "fog",
+    "brightness",
+    "contrast",
+    "elastic_transform",
+    "pixelate",
+    "jpeg_compression",
+)
 
 
 class ArrayCIFAR(Dataset):
@@ -74,6 +91,47 @@ def load_cifar10c(root, corruption="gaussian_noise", severity=5, limit=None):
         images = images[:limit]
         labels = labels[:limit]
     return images, labels
+
+
+def load_cifar10c_dynamic(root, severity=5, limit=10000, seed=7, min_block=64, max_block=512):
+    """Build a temporally correlated stream over all CIFAR-10-C corruptions.
+
+    The paper's dynamic stream samples corruption types with temporal
+    correlation from a Dirichlet process. This reproducible approximation draws
+    a stream-level corruption mixture from a symmetric Dirichlet distribution,
+    then emits contiguous blocks whose corruption identities follow that
+    mixture. Labels come from CIFAR-10-C's aligned label file.
+    """
+    if limit is None:
+        limit = 10000
+    root = Path(root)
+    rng = np.random.default_rng(seed)
+    mixture = rng.dirichlet(np.ones(len(CIFAR10C_CORRUPTIONS)))
+    labels_all = np.load(root / "labels.npy").astype(np.int64)
+    start = (severity - 1) * 10000
+    end = severity * 10000
+    labels_slice = labels_all[start:end]
+
+    parts = []
+    label_parts = []
+    used = {name: set() for name in CIFAR10C_CORRUPTIONS}
+    remaining = limit
+    while remaining > 0:
+        corruption = rng.choice(CIFAR10C_CORRUPTIONS, p=mixture)
+        block_size = int(rng.integers(min_block, max_block + 1))
+        block_size = min(block_size, remaining)
+        available = np.setdiff1d(np.arange(10000), np.fromiter(used[corruption], dtype=np.int64), assume_unique=False)
+        if len(available) < block_size:
+            used[corruption].clear()
+            available = np.arange(10000)
+        local_indices = rng.choice(available, size=block_size, replace=False)
+        used[corruption].update(int(i) for i in local_indices)
+        corrupted = np.load(root / f"{corruption}.npy", mmap_mode="r")
+        parts.append(np.asarray(corrupted[start:end][local_indices]))
+        label_parts.append(labels_slice[local_indices])
+        remaining -= block_size
+
+    return np.concatenate(parts, axis=0), np.concatenate(label_parts, axis=0)
 
 
 def resolve_dataset_path(name):
