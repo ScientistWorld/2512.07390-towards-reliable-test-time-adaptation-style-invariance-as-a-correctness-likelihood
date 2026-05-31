@@ -30,10 +30,15 @@
   - SICL: 6.23% ECE, 71.76% accuracy.
   - Mean diagnostics: SICL confidence 0.667, style consistency 0.829, content consistency 0.191.
 - SICL is now close to the paper's reported 4.78% ECE, but the compact-model MC Dropout baseline remains far better than the paper's 15.21% baseline and prevents a clean comparative core-claim milestone.
+- Full 10,000-sample stream at sensitivity 12.0:
+  - MC Dropout: 0.98% ECE, 72.33% accuracy.
+  - SICL: 6.12% ECE, 71.58% accuracy.
+  - Mean diagnostics: SICL confidence 0.664, style consistency 0.827, content consistency 0.192.
+- The full-stream result confirms SICL's absolute calibration is close to the paper, but MC Dropout remains too strong in this compact reproduction for a comparative milestone.
 
 ## Remaining
 
-- Run the full 10,000-sample Gaussian-noise severity-5 stream with the current SICL setting to reduce sampling artifacts in both SICL and MC Dropout estimates.
+- Run one stronger content perturbation scale on the full stream to check whether under-confidence is the remaining SICL calibration error.
 - Inspect `scoring/scores.json` and compare with `scoring/reference.json`.
 - If SICL still does not beat MC Dropout, use the diagnostics to adjust only SICL scale/training hyperparameters that preserve the paper's algorithm.
 

@@ -32,4 +32,9 @@
 - MC Dropout remained much stronger than the paper's reported baseline at 1.10% ECE, so the comparative part of the core claim is still not restored.
 - Prepared a full 10,000-sample severity-5 stream run with the current SICL setting to reduce sampling artifacts before deciding whether to broaden experiments.
 
+### [2026-05-31 20:55] - method_runs
+- The full 10,000-sample stream run completed successfully with SICL at 6.12% ECE / 71.58% accuracy and MC Dropout at 0.98% ECE / 72.33% accuracy.
+- The result supports the absolute SICL calibration behavior and accuracy constraint, but still not the paper's comparative claim against MC Dropout in this compact setup.
+- Mean SICL confidence remained below target accuracy (0.664 vs. 0.716), so the next run increases the content perturbation scale while preserving the same SICL style/content consistency computation.
+
 ## Stop Justification

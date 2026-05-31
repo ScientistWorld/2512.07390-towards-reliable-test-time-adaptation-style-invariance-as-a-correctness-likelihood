@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Run the full 10k CIFAR-10-C Gaussian severity-5 stream with the current SICL sensitivity 12.0 setting to reduce sampling artifacts; checkpoint should be reused."
+notes: "Run the full 10k stream with SICL sensitivity 24.0 to test whether the remaining ECE comes from under-confident relaxation; checkpoint should be reused."
