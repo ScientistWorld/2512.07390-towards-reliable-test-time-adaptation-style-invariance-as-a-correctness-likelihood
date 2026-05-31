@@ -1,8 +1,13 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: method_runs**
 
 ## Progress Log
+
+### [2026-05-31 21:12] - method_runs
+- Continuation audit reset the milestone one level below the previous claim.
+- The method implementation is a real SICL reproduction, but `scoring/scores.json` is stale and currently contains only the dynamic-stream target.
+- Submitting a refresh job to rerun the packaged reproduction and write combined Gaussian plus dynamic scores before restoring `core_claim`.
 
 ### [2026-05-31 21:07] - core_claim
 - Implemented and ran the paper's SICL computation: shallow feature statistics, Gaussian style perturbation, prediction-consistency correctness likelihood, and content-perturbation relaxation.
