@@ -1,6 +1,4 @@
 # The scheduler reads this file after the turn ends.
-action: submit
-gpus: 0
-test: true
+action: done
 milestone: core_claim_plus
-notes: "Final verification CPU rescore after switching ece_percent to cumulative online ECE; refreshes standard, train, and test scores."
+notes: "Final verification passed after cumulative-ECE rescore; workspace is ready as a compact core_claim_plus gym."

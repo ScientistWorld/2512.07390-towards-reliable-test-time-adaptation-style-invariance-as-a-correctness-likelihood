@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-05-31 21:57] - core_claim_plus
+- Final verification CPU rescore completed successfully and `python validate.py --compare` passed.
+- Refreshed standard, train, and test score files now include cumulative online ECE plus aggregate ECE diagnostics.
+- Confirmed `core_claim_plus`: SICL beats the MC Dropout reference on cumulative ECE for both Gaussian and dynamic CIFAR-10-C streams while preserving identical task accuracy within each artifact.
+
 ### [2026-05-31 21:53] - core_claim_plus
 - Final verification is in progress from the previously reached `core_claim_plus` state.
 - Tightened method-agnostic evaluation documentation and baseline packaging notes.
@@ -36,4 +41,4 @@
 - Packaged artifact-based evaluation so `eval/` reads saved predictions and remains independent of `method/`.
 
 ## Stop Justification
-- Not stopped. A CPU-only final-verification rescoring job is pending before signaling done.
+- Final verification complete. The workspace is packaged and validated for the compact `core_claim_plus` research gym.

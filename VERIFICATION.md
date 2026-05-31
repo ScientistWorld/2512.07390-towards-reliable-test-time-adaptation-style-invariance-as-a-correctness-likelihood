@@ -6,7 +6,7 @@ The workspace started final verification from a previously reached `core_claim_p
 
 ## Issues Found
 
-- Critical, pending validation: `reference.json` and the evaluator were updated to use cumulative online ECE, but the committed `scores.json` still contains the older whole-stream ECE values and lacks `aggregate_ece_percent`. A CPU-only rescore is required before final sign-off.
+- Critical, resolved: `reference.json` and the evaluator were updated to use cumulative online ECE, but the score files needed regeneration. The CPU-only rescore completed successfully and validation passed.
 - Minor: Some method-agnostic documentation still named specific baseline/adaptation methods in places intended for from-scratch scientist agents.
 - Minor: `scripts/baseline.sh` used template language that implied a separate baseline implementation, while the shipped artifacts expose baseline confidence streams inside the common prediction artifact.
 
@@ -18,12 +18,14 @@ No portability issues were found in the checked paths: `scripts/download.sh` has
 - Updated the cumulative-ECE comment in `eval/metrics.py` to be benchmark-oriented instead of method-specific.
 - Clarified baseline packaging in `CHECKLIST.md`, `scripts/baseline.sh`, and `baseline/README.md`.
 - Verified both dataset URLs with `curl -I -L --max-time 15`; both returned HTTP 200 with expected archive metadata.
+- Ran the final CPU rescore through `scripts/run.sh`; it refreshed `scores.json`, `scores_train.json`, and `scores_test.json`, then passed `python validate.py --compare`.
+- Removed generated `jobs/` and `trajectory/` files from the git index; `.gitignore` already excludes them.
 
 ## Final Judgment
 
-Final sign-off is pending the submitted CPU-only rescore. If the refreshed scores preserve the previously observed ordering under cumulative online ECE, the workspace should remain ready for gym use at `core_claim_plus`.
+The workspace is ready to serve as a compact research gym in both improve and from-scratch modes. Evaluation is artifact-based and independent from the reproduced method, scoring includes the primary calibration benefit plus accuracy and calibration-quality constraints, and the final refreshed scores support `core_claim_plus` on two target-stream settings.
 
 - Milestone: core_claim_plus
-- Ready for gym use: partial
+- Ready for gym use: yes
 - Confidence: medium
-- Key limitation: final scores need regeneration under the corrected cumulative online ECE contract.
+- Key limitation: compact CIFAR-10-C/TENT reproduction with two target-stream settings rather than the full paper experiment suite.
