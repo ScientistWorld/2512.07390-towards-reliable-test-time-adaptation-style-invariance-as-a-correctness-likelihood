@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: method_runs**
 
 ## Progress Log
 
@@ -11,5 +11,10 @@
 ### [2026-05-31 20:34] - none
 - Audited the continuation workspace: implementation is a real SICL/TENT pipeline and evaluation is artifact-based.
 - No reproduced scores are present yet, so the next action is to submit the smoke-test job.
+
+### [2026-05-31 20:40] - method_runs
+- The submitted GPU job completed successfully: source training, online TENT adaptation, SICL confidence, MC Dropout confidence, and artifact-based evaluation all ran end-to-end.
+- Reproduced scores were not yet supportive of the core claim: MC Dropout reached 1.39% ECE / 72.82% accuracy, while SICL reached 57.88% ECE / 71.82% accuracy on the 5,000-sample Gaussian-noise stream.
+- Added the paper's SICL content sensitivity scale and component diagnostics to investigate and correct the over-penalized SICL confidence estimates.
 
 ## Stop Justification

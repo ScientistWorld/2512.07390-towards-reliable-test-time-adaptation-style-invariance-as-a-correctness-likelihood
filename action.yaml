@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: none
-notes: "Continuation audit found no scores yet. Submit the SICL/TENT CIFAR-10-C smoke run to produce predictions and scoring/scores.json."
+milestone: method_runs
+notes: "Rerun the completed SICL/TENT CIFAR-10-C experiment with the paper's content sensitivity scale and component diagnostics; checkpoint should be reused if present."

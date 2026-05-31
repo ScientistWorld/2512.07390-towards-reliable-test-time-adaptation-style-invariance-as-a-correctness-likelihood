@@ -13,5 +13,5 @@ set -e
 
 cd /home/user
 
-bash scripts/method.sh --epochs 12 --eval-limit 5000 --batch-size 128 --num-variants 20
+bash scripts/method.sh --epochs 12 --eval-limit 5000 --batch-size 128 --num-variants 20 --sensitivity 3.0
 python validate.py --compare

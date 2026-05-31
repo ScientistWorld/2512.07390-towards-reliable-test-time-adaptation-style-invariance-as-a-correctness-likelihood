@@ -106,6 +106,8 @@ def evaluate_stream(args, device):
         "mc_dropout_conf": [],
         "sicl_pred": [],
         "sicl_conf": [],
+        "sicl_gamma_style": [],
+        "sicl_gamma_content": [],
     }
 
     for step, (batch_images, batch_labels) in enumerate(loader):
@@ -120,7 +122,14 @@ def evaluate_stream(args, device):
 
         logits_msp, conf_msp = msp_confidence(model, batch_images)
         logits_mc, conf_mc = mc_dropout_confidence(model, batch_images, num_variants=args.num_variants)
-        logits_sicl, conf_sicl = sicl_confidence(model, batch_images, num_variants=args.num_variants, seed=args.seed + step)
+        logits_sicl, conf_sicl, gamma_style, gamma_content = sicl_confidence(
+            model,
+            batch_images,
+            num_variants=args.num_variants,
+            seed=args.seed + step,
+            sensitivity=args.sensitivity,
+            return_parts=True,
+        )
 
         outputs["labels"].append(batch_labels.cpu().numpy())
         outputs["msp_pred"].append(logits_msp.argmax(dim=1).cpu().numpy())
@@ -129,6 +138,8 @@ def evaluate_stream(args, device):
         outputs["mc_dropout_conf"].append(conf_mc.cpu().numpy())
         outputs["sicl_pred"].append(logits_sicl.argmax(dim=1).cpu().numpy())
         outputs["sicl_conf"].append(conf_sicl.cpu().numpy())
+        outputs["sicl_gamma_style"].append(gamma_style.cpu().numpy())
+        outputs["sicl_gamma_content"].append(gamma_content.cpu().numpy())
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -139,10 +150,24 @@ def evaluate_stream(args, device):
         "severity": args.severity,
         "adaptation": args.adapt,
         "num_variants": args.num_variants,
+        "sensitivity": args.sensitivity,
         "checkpoint": args.checkpoint,
     }
     np.savez_compressed(output_dir / "predictions.npz", **payload)
-    print(json.dumps({"phase": "target_eval", "output": str(output_dir / "predictions.npz"), "samples": int(len(labels))}), flush=True)
+    print(
+        json.dumps(
+            {
+                "phase": "target_eval",
+                "output": str(output_dir / "predictions.npz"),
+                "samples": int(len(labels)),
+                "mc_dropout_mean_conf": float(payload["mc_dropout_conf"].mean()),
+                "sicl_mean_conf": float(payload["sicl_conf"].mean()),
+                "sicl_mean_gamma_style": float(payload["sicl_gamma_style"].mean()),
+                "sicl_mean_gamma_content": float(payload["sicl_gamma_content"].mean()),
+            }
+        ),
+        flush=True,
+    )
 
 
 def parse_args():
@@ -160,6 +185,7 @@ def parse_args():
     parser.add_argument("--corruption", default="gaussian_noise")
     parser.add_argument("--severity", type=int, default=5)
     parser.add_argument("--num-variants", type=int, default=20)
+    parser.add_argument("--sensitivity", type=float, default=3.0)
     parser.add_argument("--adapt", choices=["none", "tent"], default="tent")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--force-train", action="store_true")

@@ -2,7 +2,7 @@ import torch
 
 
 @torch.no_grad()
-def sicl_confidence(model, images, num_variants=20, seed=0):
+def sicl_confidence(model, images, num_variants=20, seed=0, sensitivity=3.0, return_parts=False):
     was_training = model.training
     model.eval()
     generator = torch.Generator(device=images.device)
@@ -31,7 +31,7 @@ def sicl_confidence(model, images, num_variants=20, seed=0):
         style_pred = model(images, feature_override=style_feature).argmax(dim=1)
         style_matches += (style_pred == original_pred).float()
 
-        content_noise = torch.randn(feature.shape, device=images.device, generator=generator) * white_scale
+        content_noise = torch.randn(feature.shape, device=images.device, generator=generator) * white_scale * sensitivity
         content_feature = sigma * (whitened + content_noise) + mu
         content_pred = model(images, feature_override=content_feature).argmax(dim=1)
         content_matches += (content_pred == original_pred).float()
@@ -41,7 +41,10 @@ def sicl_confidence(model, images, num_variants=20, seed=0):
     confidence = gamma_style * (1.0 - gamma_content)
     if was_training:
         model.train()
-    return logits, confidence.clamp(0.0, 1.0)
+    confidence = confidence.clamp(0.0, 1.0)
+    if return_parts:
+        return logits, confidence, gamma_style, gamma_content
+    return logits, confidence
 
 
 @torch.no_grad()

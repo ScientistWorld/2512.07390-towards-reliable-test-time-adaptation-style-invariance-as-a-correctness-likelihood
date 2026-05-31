@@ -10,17 +10,23 @@
 
 ## Results
 
-- No reproduced scores yet. The next submitted GPU job will train and evaluate the first core-claim experiment.
+- First GPU job completed successfully on the compact CIFAR-10-C Gaussian-noise severity-5/TENT experiment.
+- Source model clean CIFAR-10 validation accuracy after 12 epochs: 89.01%.
+- Artifact-based reproduced scores on 5,000 target samples:
+  - MC Dropout: 1.39% ECE, 72.82% accuracy.
+  - SICL: 57.88% ECE, 71.82% accuracy.
+- This establishes `method_runs`, but not `core_claim`: the SICL confidence was much less calibrated than the MC Dropout baseline in this run.
 
 ## Remaining
 
-- Run the GPU job.
+- Rerun target evaluation with the paper's SICL content sensitivity scale (`n = 3`) and newly logged style/content consistency diagnostics.
 - Inspect `scoring/scores.json` and compare with `scoring/reference.json`.
-- If the source model is too weak or SICL does not beat MC Dropout, adjust training scale/hyperparameters and resubmit.
+- If SICL still does not beat MC Dropout, use the diagnostics to adjust only SICL scale/training hyperparameters that preserve the paper's algorithm.
 
 ## Issues
 
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
+- The first SICL run used unscaled content perturbations, making `gamma_content` too likely to suppress confidence for this compact backbone. The method code now exposes the sensitivity parameter described in the paper and records the style/content consistency components in the prediction artifact.
 
 ## Deviations from Paper
 
