@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Rerun SICL/TENT with corrected single-delta style perturbation and stronger compact-backbone content perturbation scale; checkpoint should be reused if present."
+notes: "Rerun SICL/TENT with sensitivity 12.0 after the corrected perturbation reached 8.53% ECE but remained under-confident; checkpoint should be reused."

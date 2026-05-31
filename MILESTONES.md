@@ -22,4 +22,9 @@
 - Diagnostics showed mean SICL confidence of 0.454 versus 71.76% accuracy, with mean style consistency 0.836 and content consistency 0.431.
 - Corrected the style perturbation implementation to use the paper's single batch-level `delta` scale for both `mu` and `sigma`, and prepared a stronger content perturbation rerun for the compact backbone.
 
+### [2026-05-31 20:49] - method_runs
+- The corrected single-`delta` rerun completed successfully and reduced SICL ECE to 8.53% at 71.76% accuracy.
+- This is numerically plausible and close to the paper's sub-10% SICL range, but it still does not satisfy `core_claim` because MC Dropout remained unusually well calibrated at 1.10% ECE in this compact reproduction.
+- Diagnostics showed mean SICL confidence 0.645, style consistency 0.829, and content consistency 0.216, so the next run increases content perturbation scale to reduce relaxation suppression further.
+
 ## Stop Justification
