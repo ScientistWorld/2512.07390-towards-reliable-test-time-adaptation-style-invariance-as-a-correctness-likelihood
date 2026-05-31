@@ -1,8 +1,13 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: method_runs**
 
 ## Progress Log
+
+### [2026-05-31 21:49] - method_runs
+- Continuation audit found the evaluator was using whole-stream ECE while the paper reports cumulative online ECE.
+- Updated `eval/metrics.py` so `ece_percent` now follows the paper's cumulative TTA metric and kept whole-stream ECE as `aggregate_ece_percent`.
+- Submitting a CPU-only scoring job to rescore the existing Gaussian and dynamic artifacts before restoring `core_claim_plus`.
 
 ### [2026-05-31 21:22] - core_claim_plus
 - CPU scoring job completed successfully and wrote a combined `scoring/scores.json` for both selected experiments.

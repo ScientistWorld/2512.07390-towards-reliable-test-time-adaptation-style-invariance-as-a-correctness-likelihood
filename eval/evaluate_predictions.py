@@ -9,7 +9,7 @@ def main():
     parser.add_argument(
         "--input",
         nargs="+",
-        default=["outputs/sicl_cifar10c_gaussian_tent/predictions.npz"],
+        required=True,
         help="One or more prediction artifacts produced by a method run.",
     )
     parser.add_argument("--output", default="scoring/scores.json")

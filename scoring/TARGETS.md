@@ -2,13 +2,13 @@
 
 ## Primary: cifar10c_gaussian_tent
 Tests whether confidence estimates remain calibrated for a CIFAR-10 classifier adapting online to a severe corrupted target stream.
-- **Metric**: `ece_percent` (lower is better)
+- **Metric**: `ece_percent`, the cumulative online ECE used by the paper (lower is better)
 - **Scored outputs**: any prediction/confidence pair present in the artifact; reproduced baselines include `mc_dropout` and `msp`.
 - **How to run**: generate a prediction artifact for this stream, then run `bash scripts/evaluate.sh outputs/<run_name>/predictions.npz`
 
 ## Primary: cifar10c_dynamic_tent
 Tests whether confidence estimates remain calibrated when the target stream shifts among multiple CIFAR-10-C corruption types with temporal correlation.
-- **Metric**: `ece_percent` (lower is better)
+- **Metric**: `ece_percent`, the cumulative online ECE used by the paper (lower is better)
 - **Scored outputs**: any prediction/confidence pair present in the artifact; reproduced baselines include `mc_dropout` and `msp`.
 - **How to run**: generate a prediction artifact for this stream, then run `bash scripts/evaluate.sh outputs/<run_name>/predictions.npz`
 

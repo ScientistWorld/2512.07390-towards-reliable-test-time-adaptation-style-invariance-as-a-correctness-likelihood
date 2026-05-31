@@ -1,6 +1,6 @@
 # The scheduler reads this file after the turn ends.
-action: done
-gpus: 1
-test: false
-milestone: core_claim_plus
-notes: "Final verification passed; docs cleaned for method-agnostic gym use and generated artifacts untracked."
+action: submit
+gpus: 0
+test: true
+milestone: method_runs
+notes: "CPU-only rescoring job after switching ece_percent to the paper's cumulative online ECE metric."

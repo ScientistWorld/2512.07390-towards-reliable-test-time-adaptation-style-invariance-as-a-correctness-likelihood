@@ -1,6 +1,6 @@
 ## Metrics
 
-The primary metric is expected calibration error (ECE, percent, lower is better), computed from prediction correctness and reported confidence using 15 equal-width confidence bins. Accuracy (percent, higher is better) is a constraint metric: calibration improvements should not come from changing the task into one with much worse recognition performance. Brier score is a secondary calibration metric on the correctness likelihood.
+The primary metric is cumulative expected calibration error (ECE, percent, lower is better), computed from prediction correctness and reported confidence using 15 equal-width confidence bins. Following the paper's TTA protocol, ECE is computed on each cumulative online prefix after a batch arrives and then averaged over prefixes. Accuracy (percent, higher is better) is a constraint metric: calibration improvements should not come from changing the task into one with much worse recognition performance. Brier score and whole-stream aggregate ECE are secondary calibration diagnostics on the correctness likelihood.
 
 ## Baselines and Targets
 

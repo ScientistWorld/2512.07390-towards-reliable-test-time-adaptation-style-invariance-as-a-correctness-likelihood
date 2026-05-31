@@ -8,7 +8,12 @@
         "ece_percent": {
           "higher_is_better": false,
           "coefficient": -1.0,
-          "description": "Expected calibration error between confidence and empirical correctness, scaled to percent."
+          "description": "Cumulative expected calibration error over online TTA prefixes, scaled to percent."
+        },
+        "aggregate_ece_percent": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Whole-stream expected calibration error, retained as a secondary diagnostic."
         },
         "accuracy_percent": {
           "higher_is_better": true,
@@ -55,7 +60,12 @@
         "ece_percent": {
           "higher_is_better": false,
           "coefficient": -1.0,
-          "description": "Expected calibration error between confidence and empirical correctness, scaled to percent."
+          "description": "Cumulative expected calibration error over online TTA prefixes, scaled to percent."
+        },
+        "aggregate_ece_percent": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Whole-stream expected calibration error, retained as a secondary diagnostic."
         },
         "accuracy_percent": {
           "higher_is_better": true,

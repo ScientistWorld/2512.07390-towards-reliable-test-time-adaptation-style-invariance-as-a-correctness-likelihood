@@ -60,6 +60,7 @@
   - Dynamic CIFAR-10-C/TENT: MC Dropout 12.93% ECE / 74.18% accuracy; SICL 7.52% ECE / 74.18% accuracy.
   - This supports `core_claim_plus`: SICL improves calibration over the MC Dropout baseline on two selected streams while preserving task accuracy.
 - The standard evaluator now reports every confidence estimator saved in the artifact plus secondary metrics. MSP is included as a sanity baseline; on this compact reproduction it has lower ECE than SICL, so the claimed reproduced comparison is specifically the paper's ensemble-candidate comparison against MC Dropout.
+- Continuation audit found that the standard evaluator was using whole-stream ECE, while the paper reports cumulative online ECE across TTA prefixes. `ece_percent` has been corrected to the paper metric, `aggregate_ece_percent` now preserves the previous diagnostic, and a CPU-only rescoring job is pending.
 
 ## Remaining
 
@@ -69,6 +70,7 @@
 
 ## Issues
 
+- Pending verification: existing artifacts must be rescored under cumulative online ECE before restoring `core_claim_plus`.
 - Resolved: the previous stale `scoring/scores.json` problem is fixed. It now contains both `cifar10c_gaussian_tent` and `cifar10c_dynamic_tent`, each with MC Dropout and SICL scores.
 - Continuation audit found that `scoring/scores.json` omitted the MSP confidence outputs present in the saved artifact. The evaluator has been fixed to score every saved estimator so the comparative calibration claim cannot be hidden.
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.

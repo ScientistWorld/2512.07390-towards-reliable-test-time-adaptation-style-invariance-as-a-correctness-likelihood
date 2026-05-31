@@ -13,7 +13,10 @@ set -e
 
 cd /home/user
 
-bash scripts/reproduce.sh
-bash scripts/evaluate_train.sh
-bash scripts/evaluate_test.sh
+GAUSSIAN="outputs/sicl_cifar10c_gaussian_tent/predictions.npz"
+DYNAMIC="outputs/sicl_cifar10c_dynamic_tent/predictions.npz"
+
+bash scripts/evaluate.sh "$GAUSSIAN" "$DYNAMIC"
+bash scripts/evaluate_train.sh "$GAUSSIAN" "$DYNAMIC"
+bash scripts/evaluate_test.sh "$GAUSSIAN" "$DYNAMIC"
 python validate.py --compare

@@ -30,9 +30,11 @@ if [ "$#" -gt 0 ]; then
   INPUTS=("$@")
 else
   mapfile -t INPUTS < <(find outputs -mindepth 2 -maxdepth 2 -name predictions.npz | sort)
-  if [ "${#INPUTS[@]}" -eq 0 ]; then
-    INPUTS=("outputs/sicl_cifar10c_gaussian_tent/predictions.npz")
-  fi
+fi
+
+if [ "${#INPUTS[@]}" -eq 0 ]; then
+  echo "No prediction artifacts found. Pass paths explicitly or create outputs/*/predictions.npz." >&2
+  exit 1
 fi
 
 python -m eval.evaluate_predictions --input "${INPUTS[@]}" --output scoring/scores.json

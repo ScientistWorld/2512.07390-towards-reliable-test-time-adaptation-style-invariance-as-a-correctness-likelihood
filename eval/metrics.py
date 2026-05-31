@@ -20,6 +20,27 @@ def expected_calibration_error(correct, confidence, n_bins=15):
     return float(ece * 100.0)
 
 
+def cumulative_expected_calibration_error(correct, confidence, batch_size, n_bins=15):
+    """Paper metric: average ECE over cumulative online prefixes.
+
+    SICL reports cumulative ECE for TTA streams: after each online batch, ECE
+    is computed over all predictions observed so far, then averaged over time.
+    """
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive for cumulative ECE")
+    values = []
+    for end in range(batch_size, len(correct) + batch_size, batch_size):
+        prefix_end = min(end, len(correct))
+        values.append(
+            expected_calibration_error(
+                correct[:prefix_end],
+                confidence[:prefix_end],
+                n_bins=n_bins,
+            )
+        )
+    return float(np.mean(values))
+
+
 def brier_score(correct, confidence):
     return float(np.mean((confidence.astype(np.float64) - correct.astype(np.float64)) ** 2) * 100.0)
 
@@ -69,14 +90,15 @@ def discover_methods(data):
     return sorted(methods)
 
 
-def summarize_method(labels, pred, conf):
+def summarize_method(labels, pred, conf, batch_size):
     if labels.shape[0] != pred.shape[0] or labels.shape[0] != conf.shape[0]:
         raise ValueError("labels, predictions, and confidences must have matching lengths")
     if np.any(~np.isfinite(conf)) or np.any((conf < 0.0) | (conf > 1.0)):
         raise ValueError("confidence arrays must contain finite values in [0, 1]")
     correct = (pred == labels)
     return {
-        "ece_percent": expected_calibration_error(correct, conf),
+        "ece_percent": cumulative_expected_calibration_error(correct, conf, batch_size),
+        "aggregate_ece_percent": expected_calibration_error(correct, conf),
         "accuracy_percent": float(correct.mean() * 100.0),
         "balanced_accuracy_percent": balanced_accuracy(labels, pred),
         "brier_score_percent": brier_score(correct, conf),
@@ -87,16 +109,25 @@ def summarize_method(labels, pred, conf):
 def evaluate_predictions(input_path):
     data = np.load(input_path, allow_pickle=True)
     labels = data["labels"]
+    metadata = data["metadata"].item() if "metadata" in data else {}
+    batch_size = int(metadata.get("batch_size", 128))
     results = {}
     for method_name in discover_methods(data):
         results[method_name] = summarize_method(
             labels,
             data[f"{method_name}_pred"],
             data[f"{method_name}_conf"],
+            batch_size,
         )
-    metadata = data["metadata"].item() if "metadata" in data else {}
     experiment_name = metadata.get("experiment", "cifar10c_gaussian_tent")
-    return experiment_name, {"results": results}
+    return experiment_name, {
+        "_meta": {
+            "metric": "cumulative_ece",
+            "batch_size": batch_size,
+            "source_artifact": str(input_path),
+        },
+        "results": results,
+    }
 
 
 def evaluate_prediction_files(input_paths, output_path):

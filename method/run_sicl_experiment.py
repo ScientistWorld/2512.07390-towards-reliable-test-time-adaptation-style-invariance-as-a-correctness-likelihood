@@ -164,6 +164,7 @@ def evaluate_stream(args, device):
         "adaptation": args.adapt,
         "num_variants": args.num_variants,
         "sensitivity": args.sensitivity,
+        "batch_size": args.batch_size,
         "checkpoint": args.checkpoint,
     }
     np.savez_compressed(output_dir / "predictions.npz", **payload)
