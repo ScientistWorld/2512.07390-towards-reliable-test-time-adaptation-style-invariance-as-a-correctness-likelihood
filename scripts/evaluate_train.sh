@@ -3,7 +3,7 @@
 # Mirrors scripts/evaluate.sh's input contract: pass one or more prediction
 # artifacts explicitly, or omit arguments to score every outputs/*/predictions.npz.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 

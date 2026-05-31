@@ -3,7 +3,7 @@
 # Mirrors scripts/evaluate.sh's input contract and scores the same method keys
 # recorded by scoring/scores_train.json when that file is present.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 

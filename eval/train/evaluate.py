@@ -26,6 +26,40 @@ def expected_calibration_error(correct, confidence, n_bins=15):
     return float(ece * 100.0)
 
 
+def correctness_auroc(correct, confidence):
+    correct = correct.astype(bool)
+    confidence = confidence.astype(np.float64)
+    positives = int(correct.sum())
+    negatives = int((~correct).sum())
+    if positives == len(correct):
+        return 100.0
+    if positives == 0:
+        return 0.0
+
+    order = np.argsort(confidence, kind="mergesort")
+    sorted_conf = confidence[order]
+    ranks = np.empty(len(confidence), dtype=np.float64)
+    start = 0
+    while start < len(confidence):
+        end = start + 1
+        while end < len(confidence) and sorted_conf[end] == sorted_conf[start]:
+            end += 1
+        ranks[order[start:end]] = (start + end + 1) / 2.0
+        start = end
+
+    positive_rank_sum = ranks[correct].sum()
+    auc = (positive_rank_sum - positives * (positives + 1) / 2.0) / (positives * negatives)
+    return float(auc * 100.0)
+
+
+def balanced_accuracy(labels, pred):
+    per_class = []
+    for class_id in np.unique(labels):
+        mask = labels == class_id
+        per_class.append((pred[mask] == labels[mask]).mean())
+    return float(np.mean(per_class) * 100.0)
+
+
 def split_indices(num_examples):
     order = sorted(
         range(num_examples),
@@ -49,11 +83,17 @@ def discover_methods(data):
 
 
 def summarize_method(labels, pred, conf):
+    if labels.shape[0] != pred.shape[0] or labels.shape[0] != conf.shape[0]:
+        raise ValueError("labels, predictions, and confidences must have matching lengths")
+    if np.any(~np.isfinite(conf)) or np.any((conf < 0.0) | (conf > 1.0)):
+        raise ValueError("confidence arrays must contain finite values in [0, 1]")
     correct = pred == labels
     return {
         "ece_percent": expected_calibration_error(correct, conf),
         "accuracy_percent": float(correct.mean() * 100.0),
+        "balanced_accuracy_percent": balanced_accuracy(labels, pred),
         "brier_score_percent": float(np.mean((conf.astype(np.float64) - correct.astype(np.float64)) ** 2) * 100.0),
+        "correctness_auroc_percent": correctness_auroc(correct, conf),
     }
 
 
