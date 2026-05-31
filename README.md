@@ -160,7 +160,7 @@ Train a CIFAR-10 source classifier on the CIFAR-10 training split, adapt it onli
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: method_runs**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `method_runs`.
