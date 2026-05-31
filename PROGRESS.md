@@ -59,6 +59,7 @@
   - Gaussian CIFAR-10-C/TENT: MC Dropout 12.05% ECE / 71.58% accuracy; SICL 4.74% ECE / 71.58% accuracy.
   - Dynamic CIFAR-10-C/TENT: MC Dropout 12.93% ECE / 74.18% accuracy; SICL 7.52% ECE / 74.18% accuracy.
   - This supports `core_claim_plus`: SICL improves calibration over the MC Dropout baseline on two selected streams while preserving task accuracy.
+- The standard evaluator now reports every confidence estimator saved in the artifact plus secondary metrics. MSP is included as a sanity baseline; on this compact reproduction it has lower ECE than SICL, so the claimed reproduced comparison is specifically the paper's ensemble-candidate comparison against MC Dropout.
 
 ## Remaining
 
@@ -69,7 +70,7 @@
 ## Issues
 
 - Resolved: the previous stale `scoring/scores.json` problem is fixed. It now contains both `cifar10c_gaussian_tent` and `cifar10c_dynamic_tent`, each with MC Dropout and SICL scores.
-- Continuation audit found that `scoring/scores.json` omitted the MSP and MC Dropout confidence outputs present in the saved artifact. The evaluator has been fixed to score every saved estimator so the comparative calibration claim cannot be hidden.
+- Continuation audit found that `scoring/scores.json` omitted the MSP confidence outputs present in the saved artifact. The evaluator has been fixed to score every saved estimator so the comparative calibration claim cannot be hidden.
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
 - The first SICL run used weak content perturbations for this compact backbone, making `gamma_content` too likely to suppress confidence. The method code now exposes the content perturbation scale and records the style/content consistency components in the prediction artifact.
 - The sensitivity rerun revealed that relaxation is still too aggressive for this compact reproduction backbone. The implementation now also fixes the style perturbation scale to match Equation 3 more closely: a single online-batch `delta` derived from feature means is used for both perturbed means and perturbed standard deviations.
