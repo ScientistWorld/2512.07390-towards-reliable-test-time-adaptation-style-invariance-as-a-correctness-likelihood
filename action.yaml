@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: ""
+notes: "Continuation audit found stale scores.json with only the dynamic target. Rerun scripts/reproduce.sh to refresh Gaussian and dynamic SICL/TENT artifacts, write combined scores.json, and validate."
