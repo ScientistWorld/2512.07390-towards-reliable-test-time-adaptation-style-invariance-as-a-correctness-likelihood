@@ -7,7 +7,7 @@ The benchmark concerns uncertainty calibration for classifiers undergoing online
 Work should improve inference-time correctness-likelihood estimation for adapted classifiers without target labels or extra supervised calibration data. The contribution should be a calibration or confidence-estimation method for the TTA setting, not a new source classifier or a different robustness benchmark.
 
 ## Approach Scope
-Methods may alter how target-time confidence is estimated, how candidate predictions are generated, how collapse or overconfidence is detected, and how these signals are combined. They may also change unlabeled adaptation details only when the evaluation still measures calibration under online TTA.
+Methods may alter how target-time confidence is estimated and how confidence signals are combined. They may also change unlabeled adaptation details only when the evaluation still measures calibration under online TTA.
 
 ## Out of Bounds
 - Replacing the task with supervised target-domain training.

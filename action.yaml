@@ -3,4 +3,4 @@ action: done
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Packaged SICL reproduction at core_claim_plus; scores cover Gaussian and dynamic CIFAR-10-C/TENT streams with artifact-based evaluation."
+notes: "Final verification passed; docs cleaned for method-agnostic gym use and generated artifacts untracked."

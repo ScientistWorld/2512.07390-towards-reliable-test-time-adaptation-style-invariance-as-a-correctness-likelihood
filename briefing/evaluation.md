@@ -4,8 +4,8 @@ The primary metric is expected calibration error (ECE, percent, lower is better)
 
 ## Baselines and Targets
 
-The paper reports, for CIFAR-10-C Gaussian noise severity 5 with TENT adaptation, 15.21% ECE for MC Dropout and 4.78% ECE for the proposed confidence estimator. The same TTA run reports 77.1% classification accuracy. The complete paper averages over more corruptions, datasets, architectures, and adaptation methods; this gym starts from the Gaussian-noise slice as the minimum core-claim benchmark.
+The paper reports, for CIFAR-10-C Gaussian noise severity 5 with TENT adaptation, 15.21% ECE for MC Dropout and 4.78% ECE for its reported confidence estimator. The same TTA run reports 77.1% classification accuracy. The complete paper averages over more corruptions, datasets, architectures, and adaptation methods; this gym starts from the Gaussian-noise slice as the minimum core-claim benchmark.
 
 ## Evaluation Protocol
 
-Train a CIFAR-10 source classifier on the CIFAR-10 training split, adapt it online on the CIFAR-10-C target stream without labels, and write predictions plus correctness-likelihood confidences for the severity-5 Gaussian-noise stream. `scripts/evaluate.sh` reads the saved prediction artifact and writes `scoring/scores.json`.
+Train a CIFAR-10 source classifier on the CIFAR-10 training split, adapt it online on the CIFAR-10-C target stream without labels, and write predictions plus correctness-likelihood confidences for the evaluated severity-5 target stream. `scripts/evaluate.sh` reads the saved prediction artifact and writes `scoring/scores.json`.
