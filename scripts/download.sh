@@ -17,7 +17,9 @@
 
 set -e
 
-cd /home/user
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
 
 mkdir -p data/downloads
 
@@ -27,6 +29,6 @@ if [ ! -e data/downloads/cifar-10-batches-py ]; then
 fi
 
 if [ ! -e data/downloads/CIFAR-10-C ]; then
-  wget -nc https://zenodo.org/record/2535967/files/CIFAR-10-C.tar -P data/downloads
+  wget -nc https://zenodo.org/records/2535967/files/CIFAR-10-C.tar -P data/downloads
   tar -xf data/downloads/CIFAR-10-C.tar -C data/downloads
 fi

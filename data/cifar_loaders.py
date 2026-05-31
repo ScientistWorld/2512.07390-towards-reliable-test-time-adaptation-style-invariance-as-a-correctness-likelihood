@@ -140,13 +140,10 @@ def resolve_dataset_path(name):
         candidates = [
             "data/downloads/cifar-10-batches-py",
             "data/downloads/cifar-10",
-            "/home/user/shared/datasets/cifar-10",
         ]
     elif name == "cifar10c":
         candidates = [
             "data/downloads/CIFAR-10-C",
-            "/home/user/shared/datasets/CIFAR-10-C",
-            "/home/user/shared/datasets/cifar-10-c",
         ]
     for candidate in candidates:
         if os.path.exists(candidate):
