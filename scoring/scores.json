@@ -11,6 +11,18 @@
           "accuracy_percent": 71.58
         }
       }
+    },
+    "cifar10c_dynamic_tent": {
+      "results": {
+        "mc_dropout": {
+          "ece_percent": 12.93350050020963,
+          "accuracy_percent": 74.18
+        },
+        "sicl": {
+          "ece_percent": 7.517799609987996,
+          "accuracy_percent": 74.18
+        }
+      }
     }
   }
 }

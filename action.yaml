@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
-gpus: 1
-test: false
+gpus: 0
+test: true
 milestone: method_runs
-notes: "Continuation audit found stale scores.json with only the dynamic target. Rerun scripts/reproduce.sh to refresh Gaussian and dynamic SICL/TENT artifacts, write combined scores.json, and validate."
+notes: "Score existing real Gaussian and dynamic prediction artifacts together in the container after the prior GPU job was orphaned before combined evaluation."
