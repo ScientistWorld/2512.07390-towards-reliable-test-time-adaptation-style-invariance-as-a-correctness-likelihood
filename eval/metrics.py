@@ -35,9 +35,12 @@ def summarize_method(labels, pred, conf):
 def evaluate_predictions(input_path, output_path):
     data = np.load(input_path, allow_pickle=True)
     labels = data["labels"]
-    results = {
-        "sicl": summarize_method(labels, data["sicl_pred"], data["sicl_conf"]),
-    }
+    results = {}
+    for method_name in ("msp", "mc_dropout", "sicl"):
+        pred_key = f"{method_name}_pred"
+        conf_key = f"{method_name}_conf"
+        if pred_key in data and conf_key in data:
+            results[method_name] = summarize_method(labels, data[pred_key], data[conf_key])
     scores = {"experiments": {"cifar10c_gaussian_tent": {"results": results}}}
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w") as handle:

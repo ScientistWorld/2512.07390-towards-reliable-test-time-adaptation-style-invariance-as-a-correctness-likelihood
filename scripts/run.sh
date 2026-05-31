@@ -13,5 +13,5 @@ set -e
 
 cd /home/user
 
-bash scripts/method.sh --epochs 12 --eval-limit 10000 --batch-size 128 --num-variants 20 --sensitivity 24.0
+bash scripts/evaluate.sh outputs/sicl_cifar10c_gaussian_tent/predictions.npz
 python validate.py --compare

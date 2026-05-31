@@ -48,6 +48,7 @@
 
 ## Issues
 
+- Continuation audit found that `scoring/scores.json` omitted the MSP and MC Dropout confidence outputs present in the saved artifact. The evaluator has been fixed to score every saved estimator so the comparative calibration claim cannot be hidden.
 - The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
 - The first SICL run used weak content perturbations for this compact backbone, making `gamma_content` too likely to suppress confidence. The method code now exposes the content perturbation scale and records the style/content consistency components in the prediction artifact.
 - The sensitivity rerun revealed that relaxation is still too aggressive for this compact reproduction backbone. The implementation now also fixes the style perturbation scale to match Equation 3 more closely: a single online-batch `delta` derived from feature means is used for both perturbed means and perturbed standard deviations.
