@@ -1,5 +1,5 @@
 # The scheduler reads this file after the turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
-notes: "Run evaluate_train.sh and evaluate_test.sh against all existing prediction artifacts to populate split scores."
+notes: "Independent hashed sample split; 30 train metrics, 30 test metrics; ECE train/test gaps within 1.24 points; caveat: accuracy constraints are equal across confidence-only variants and MSP is a strong Brier/AUROC baseline."

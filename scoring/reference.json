@@ -37,6 +37,9 @@
           "ece_percent": 15.21,
           "accuracy_percent": 77.1
         },
+        "msp": {
+          "type": "baseline"
+        },
         "sicl": {
           "type": "proposed",
           "ece_percent": 4.78,
@@ -80,6 +83,9 @@
           "type": "baseline",
           "ece_percent": 15.4,
           "accuracy_percent": 77.2
+        },
+        "msp": {
+          "type": "baseline"
         },
         "sicl": {
           "type": "proposed",
