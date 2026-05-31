@@ -2,28 +2,28 @@
 
 ## Initial Assessment
 
-The workspace started with a claimed `core_claim_plus` milestone. The claim is justified: the paper's method has real run artifacts for two compact CIFAR-10-C/TENT settings, `scoring/scores.json` is produced by artifact-based evaluation, and `python validate.py --compare` passes. The reproduced results support the central calibration claim against the paper baseline on both evaluated streams, with the expected caveat that this gym covers a compact subset of the full paper grid.
+The workspace started final verification from a previously reached `core_claim_plus` milestone. The method implementation and saved artifacts are credible: the reproduced code implements the paper's confidence-computation steps, `eval/` reads prediction artifacts rather than importing from `method/`, and the available artifacts cover two compact CIFAR-10-C online-target streams.
 
 ## Issues Found
 
-- Minor: Several method-agnostic or method-safe documentation files used solution-specific terms, paths, and settings. This did not affect code correctness, but it weakened from-scratch usability.
-- Minor: Generated job logs, trajectory logs, and CUDA cache files were tracked in git. These are run artifacts and should not ship as source.
-- Cosmetic: `README.md` and `manifest.json` appear locally as special device nodes and could not be restored in-place because the device was busy. The tracked repository content was left untouched, and the local special-file state was excluded from index updates.
+- Critical, pending validation: `reference.json` and the evaluator were updated to use cumulative online ECE, but the committed `scores.json` still contains the older whole-stream ECE values and lacks `aggregate_ece_percent`. A CPU-only rescore is required before final sign-off.
+- Minor: Some method-agnostic documentation still named specific baseline/adaptation methods in places intended for from-scratch scientist agents.
+- Minor: `scripts/baseline.sh` used template language that implied a separate baseline implementation, while the shipped artifacts expose baseline confidence streams inside the common prediction artifact.
 
-No critical issues were found. Evaluation does not import from `method/`, download URLs were reachable, no committed code references `shared/`, and no scored metric measures wall-clock time or deviation from paper values.
+No portability issues were found in the checked paths: `scripts/download.sh` has verified CIFAR-10 and CIFAR-10-C URLs, committed code has no `shared/` references, and validation reports no `eval/` imports from `method/`.
 
 ## Fixes Applied
 
-- Cleaned `briefing/evaluation.md`, `scoring/EXPERIMENTS.md`, `scoring/TARGETS.md`, `scoring/CONSTRAINTS.md`, and `scoring/DIRECTION.md` so problem/evaluation guidance stays method-agnostic or method-safe.
-- Added generated artifact directories to `.gitignore` and removed tracked generated artifacts from the git index.
-- Verified `scripts/download.sh` URLs for CIFAR-10 and CIFAR-10-C with `curl -I -L --max-time 15`.
-- Re-ran `python validate.py --compare`; validation passed after the cleanup.
+- Cleaned `briefing/evaluation.md` and `scoring/EXPERIMENTS.md` so they describe the task and experiments without method-specific implementation details.
+- Updated the cumulative-ECE comment in `eval/metrics.py` to be benchmark-oriented instead of method-specific.
+- Clarified baseline packaging in `CHECKLIST.md`, `scripts/baseline.sh`, and `baseline/README.md`.
+- Verified both dataset URLs with `curl -I -L --max-time 15`; both returned HTTP 200 with expected archive metadata.
 
 ## Final Judgment
 
-The workspace is ready to serve as a research gym in both improve and from-scratch modes. The evaluation is reusable, artifact-based, and independent of the reproduced method implementation. The scoring rubric includes calibration quality plus accuracy/quality constraints, and the reproduced experiments align with the stated compact scope.
+Final sign-off is pending the submitted CPU-only rescore. If the refreshed scores preserve the previously observed ordering under cumulative online ECE, the workspace should remain ready for gym use at `core_claim_plus`.
 
 - Milestone: core_claim_plus
-- Ready for gym use: yes
-- Confidence: high
-- Key limitation: compact CIFAR-10-C/TENT reproduction with two target-stream settings rather than the full paper experiment suite.
+- Ready for gym use: partial
+- Confidence: medium
+- Key limitation: final scores need regeneration under the corrected cumulative online ECE contract.

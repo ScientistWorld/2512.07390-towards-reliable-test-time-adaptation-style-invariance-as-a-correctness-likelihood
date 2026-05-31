@@ -2,5 +2,5 @@
 action: submit
 gpus: 0
 test: true
-milestone: method_runs
-notes: "CPU-only rescoring job after switching ece_percent to the paper's cumulative online ECE metric."
+milestone: core_claim_plus
+notes: "Final verification CPU rescore after switching ece_percent to cumulative online ECE; refreshes standard, train, and test scores."

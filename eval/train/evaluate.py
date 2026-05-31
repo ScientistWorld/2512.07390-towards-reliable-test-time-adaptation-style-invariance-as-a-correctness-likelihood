@@ -5,59 +5,17 @@ from pathlib import Path
 
 import numpy as np
 
+from eval.metrics import (
+    balanced_accuracy,
+    brier_score,
+    correctness_auroc,
+    cumulative_expected_calibration_error,
+    expected_calibration_error,
+)
+
 
 SPLIT_SEED = 20261219
 SLICE_NAME = "train"
-
-
-def expected_calibration_error(correct, confidence, n_bins=15):
-    correct = correct.astype(np.float64)
-    confidence = confidence.astype(np.float64)
-    edges = np.linspace(0.0, 1.0, n_bins + 1)
-    ece = 0.0
-    for low, high in zip(edges[:-1], edges[1:]):
-        if high == 1.0:
-            mask = (confidence >= low) & (confidence <= high)
-        else:
-            mask = (confidence >= low) & (confidence < high)
-        if not np.any(mask):
-            continue
-        ece += mask.mean() * abs(correct[mask].mean() - confidence[mask].mean())
-    return float(ece * 100.0)
-
-
-def correctness_auroc(correct, confidence):
-    correct = correct.astype(bool)
-    confidence = confidence.astype(np.float64)
-    positives = int(correct.sum())
-    negatives = int((~correct).sum())
-    if positives == len(correct):
-        return 100.0
-    if positives == 0:
-        return 0.0
-
-    order = np.argsort(confidence, kind="mergesort")
-    sorted_conf = confidence[order]
-    ranks = np.empty(len(confidence), dtype=np.float64)
-    start = 0
-    while start < len(confidence):
-        end = start + 1
-        while end < len(confidence) and sorted_conf[end] == sorted_conf[start]:
-            end += 1
-        ranks[order[start:end]] = (start + end + 1) / 2.0
-        start = end
-
-    positive_rank_sum = ranks[correct].sum()
-    auc = (positive_rank_sum - positives * (positives + 1) / 2.0) / (positives * negatives)
-    return float(auc * 100.0)
-
-
-def balanced_accuracy(labels, pred):
-    per_class = []
-    for class_id in np.unique(labels):
-        mask = labels == class_id
-        per_class.append((pred[mask] == labels[mask]).mean())
-    return float(np.mean(per_class) * 100.0)
 
 
 def split_indices(num_examples):
@@ -82,17 +40,18 @@ def discover_methods(data):
     return sorted(methods)
 
 
-def summarize_method(labels, pred, conf):
+def summarize_method(labels, pred, conf, batch_size):
     if labels.shape[0] != pred.shape[0] or labels.shape[0] != conf.shape[0]:
         raise ValueError("labels, predictions, and confidences must have matching lengths")
     if np.any(~np.isfinite(conf)) or np.any((conf < 0.0) | (conf > 1.0)):
         raise ValueError("confidence arrays must contain finite values in [0, 1]")
     correct = pred == labels
     return {
-        "ece_percent": expected_calibration_error(correct, conf),
+        "ece_percent": cumulative_expected_calibration_error(correct, conf, batch_size=batch_size),
+        "aggregate_ece_percent": expected_calibration_error(correct, conf),
         "accuracy_percent": float(correct.mean() * 100.0),
         "balanced_accuracy_percent": balanced_accuracy(labels, pred),
-        "brier_score_percent": float(np.mean((conf.astype(np.float64) - correct.astype(np.float64)) ** 2) * 100.0),
+        "brier_score_percent": brier_score(correct, conf),
         "correctness_auroc_percent": correctness_auroc(correct, conf),
     }
 
@@ -102,14 +61,16 @@ def evaluate_predictions(input_path):
     labels = data["labels"]
     indices = split_indices(len(labels))
     methods = discover_methods(data)
+    metadata = data["metadata"].item() if "metadata" in data else {}
+    batch_size = int(metadata.get("batch_size", 128))
     results = {}
     for method_name in methods:
         results[method_name] = summarize_method(
             labels[indices],
             data[f"{method_name}_pred"][indices],
             data[f"{method_name}_conf"][indices],
+            batch_size,
         )
-    metadata = data["metadata"].item() if "metadata" in data else {}
     experiment_name = metadata.get("experiment", "cifar10c_gaussian_tent")
     return experiment_name, {
         "_meta": {

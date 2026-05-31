@@ -21,10 +21,10 @@ def expected_calibration_error(correct, confidence, n_bins=15):
 
 
 def cumulative_expected_calibration_error(correct, confidence, batch_size, n_bins=15):
-    """Paper metric: average ECE over cumulative online prefixes.
+    """Benchmark metric: average ECE over cumulative online prefixes.
 
-    SICL reports cumulative ECE for TTA streams: after each online batch, ECE
-    is computed over all predictions observed so far, then averaged over time.
+    After each online batch, ECE is computed over all predictions observed so
+    far, then averaged over time.
     """
     if batch_size <= 0:
         raise ValueError("batch_size must be positive for cumulative ECE")

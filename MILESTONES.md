@@ -1,13 +1,18 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim_plus**
 
 ## Progress Log
+
+### [2026-05-31 21:53] - core_claim_plus
+- Final verification is in progress from the previously reached `core_claim_plus` state.
+- Tightened method-agnostic evaluation documentation and baseline packaging notes.
+- Submitting a CPU-only scoring job to refresh `scores.json`, `scores_train.json`, and `scores_test.json` under the corrected cumulative online ECE contract.
 
 ### [2026-05-31 21:49] - method_runs
 - Continuation audit found the evaluator was using whole-stream ECE while the paper reports cumulative online ECE.
 - Updated `eval/metrics.py` so `ece_percent` now follows the paper's cumulative TTA metric and kept whole-stream ECE as `aggregate_ece_percent`.
-- Submitting a CPU-only scoring job to rescore the existing Gaussian and dynamic artifacts before restoring `core_claim_plus`.
+- Submitted a CPU-only scoring job plan to rescore the existing Gaussian and dynamic artifacts.
 
 ### [2026-05-31 21:22] - core_claim_plus
 - CPU scoring job completed successfully and wrote a combined `scoring/scores.json` for both selected experiments.
@@ -31,4 +36,4 @@
 - Packaged artifact-based evaluation so `eval/` reads saved predictions and remains independent of `method/`.
 
 ## Stop Justification
-- Not stopped. A CPU-only rescoring job is pending before restoring a higher milestone.
+- Not stopped. A CPU-only final-verification rescoring job is pending before signaling done.
