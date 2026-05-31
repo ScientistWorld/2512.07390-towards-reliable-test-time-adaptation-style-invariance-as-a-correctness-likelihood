@@ -31,4 +31,4 @@
 - Packaged artifact-based evaluation so `eval/` reads saved predictions and remains independent of `method/`.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`.
+- Not stopped. A CPU-only rescoring job is pending before restoring a higher milestone.
