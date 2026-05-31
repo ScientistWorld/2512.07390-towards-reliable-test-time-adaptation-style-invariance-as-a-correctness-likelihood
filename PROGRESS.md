@@ -3,9 +3,11 @@
 ## What Works
 
 - Paper analysis is complete for the core claim.
+- Web/code-release check found the arXiv and CVF paper entries, plus a CatalyzeX "Request Code" page, but no official public SICL repository to clone as of 2026-05-31.
 - CIFAR-10-C has been downloaded into `data/downloads/` and CIFAR-10 is available through the local data link.
 - Implemented method code for source training, TENT adaptation, MC Dropout confidence, and SICL confidence.
 - Implemented evaluation code that reads saved predictions and writes `scoring/scores.json`.
+- `scripts/evaluate.sh` now accepts one or more prediction artifacts and writes a combined `scores.json`, so Gaussian and dynamic experiments can be scored together without overwriting each other.
 - Continuation audit confirmed the method code contains the paper's actual SICL computation rather than a surrogate, and `eval/` does not import from `method/`.
 
 ## Results
@@ -48,6 +50,7 @@
   - MC Dropout: 12.93% ECE, 74.18% accuracy.
   - SICL: 7.52% ECE, 74.18% accuracy.
   - The result tracks the paper's dynamic CIFAR-10-C/TENT ordering (MC Dropout 15.4%, SICL 5.9%) while using the compact reproduction backbone.
+- The next submitted job reruns `scripts/reproduce.sh`, which refreshes both Gaussian and dynamic artifacts and validates a combined `scores.json`.
 
 ## Remaining
 

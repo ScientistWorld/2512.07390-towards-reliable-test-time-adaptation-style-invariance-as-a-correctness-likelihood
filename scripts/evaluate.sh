@@ -26,5 +26,13 @@ cd /home/user
 
 mkdir -p scoring
 
-INPUT="${1:-outputs/sicl_cifar10c_gaussian_tent/predictions.npz}"
-python -m eval.evaluate_predictions --input "$INPUT" --output scoring/scores.json
+if [ "$#" -gt 0 ]; then
+  INPUTS=("$@")
+else
+  mapfile -t INPUTS < <(find outputs -mindepth 2 -maxdepth 2 -name predictions.npz | sort)
+  if [ "${#INPUTS[@]}" -eq 0 ]; then
+    INPUTS=("outputs/sicl_cifar10c_gaussian_tent/predictions.npz")
+  fi
+fi
+
+python -m eval.evaluate_predictions --input "${INPUTS[@]}" --output scoring/scores.json

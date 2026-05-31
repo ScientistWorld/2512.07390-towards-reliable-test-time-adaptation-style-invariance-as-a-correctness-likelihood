@@ -13,5 +13,5 @@ set -e
 
 cd /home/user
 
-bash scripts/method.sh --stream dynamic --output-dir outputs/sicl_cifar10c_dynamic_tent --epochs 12 --eval-limit 10000 --batch-size 128 --num-variants 20 --sensitivity 24.0
+bash scripts/reproduce.sh
 python validate.py --compare

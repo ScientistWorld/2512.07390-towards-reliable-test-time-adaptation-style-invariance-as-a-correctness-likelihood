@@ -32,7 +32,7 @@ def summarize_method(labels, pred, conf):
     }
 
 
-def evaluate_predictions(input_path, output_path):
+def evaluate_predictions(input_path):
     data = np.load(input_path, allow_pickle=True)
     labels = data["labels"]
     results = {}
@@ -43,7 +43,14 @@ def evaluate_predictions(input_path, output_path):
             results[method_name] = summarize_method(labels, data[pred_key], data[conf_key])
     metadata = data["metadata"].item() if "metadata" in data else {}
     experiment_name = metadata.get("experiment", "cifar10c_gaussian_tent")
-    scores = {"experiments": {experiment_name: {"results": results}}}
+    return experiment_name, {"results": results}
+
+
+def evaluate_prediction_files(input_paths, output_path):
+    scores = {"experiments": {}}
+    for input_path in input_paths:
+        experiment_name, experiment_scores = evaluate_predictions(input_path)
+        scores["experiments"][experiment_name] = experiment_scores
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w") as handle:
         json.dump(scores, handle, indent=2)
