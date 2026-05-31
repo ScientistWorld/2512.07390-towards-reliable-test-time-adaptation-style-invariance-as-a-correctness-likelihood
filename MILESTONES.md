@@ -26,4 +26,4 @@
 - Packaged artifact-based evaluation so `eval/` reads saved predictions and remains independent of `method/`.
 
 ## Stop Justification
-- Stopping at `core_claim_plus`: the paper's core SICL calibration claim is reproduced on the fixed Gaussian corruption stream and an additional dynamic corruption stream, with accuracy preserved and the packaged evaluator validated. Higher milestones would require broader reproduction across additional backbones, all CIFAR-10-C corruption averages, or more TTA baselines.
+- Completed at milestone `core_claim_plus`.

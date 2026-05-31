@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
+action: done
 gpus: 0
 test: true
-milestone: method_runs
-notes: "Score existing real Gaussian and dynamic prediction artifacts together in the container after the prior GPU job was orphaned before combined evaluation."
+milestone: core_claim_plus
+notes: "Combined scoring job passed. SICL improves ECE over MC Dropout on Gaussian and dynamic CIFAR-10-C/TENT while preserving accuracy; evaluator and packaging validated."
