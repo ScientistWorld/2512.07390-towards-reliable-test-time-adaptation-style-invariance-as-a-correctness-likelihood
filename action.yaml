@@ -1,5 +1,6 @@
 # The scheduler reads this file after the turn ends.
-action: done
-gpus: 0
+action: submit
+gpus: 1
 test: false
-notes: "Independent hashed sample split; 30 train metrics, 30 test metrics; ECE train/test gaps within 1.24 points; caveat: accuracy constraints are equal across confidence-only variants and MSP is a strong Brier/AUROC baseline."
+milestone: core_claim_plus
+notes: "Rerun packaged SICL reproduction, regenerate train/test split scores, and validate core-claim-plus evidence."
