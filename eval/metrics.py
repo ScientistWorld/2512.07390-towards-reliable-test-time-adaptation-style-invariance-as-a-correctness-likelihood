@@ -36,7 +36,6 @@ def evaluate_predictions(input_path, output_path):
     data = np.load(input_path, allow_pickle=True)
     labels = data["labels"]
     results = {
-        "mc_dropout": summarize_method(labels, data["mc_dropout_pred"], data["mc_dropout_conf"]),
         "sicl": summarize_method(labels, data["sicl_pred"], data["sicl_conf"]),
     }
     scores = {"experiments": {"cifar10c_gaussian_tent": {"results": results}}}
