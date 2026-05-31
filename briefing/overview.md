@@ -1,14 +1,14 @@
-# Overview
-
-- **Paper ID:** <!-- e.g. 1706.03762 -->
-- **Title:** <!-- e.g. Attention Is All You Need -->
-- **Domain:** <!-- e.g. Computer Vision / Object Detection -->
-- **TL;DR:** <!-- One sentence: what this paper does and why it matters -->
+- **Paper ID:** 2512.07390
+- **Title:** Towards Reliable Test-Time Adaptation: Style Invariance as a Correctness Likelihood
+- **Domain:** Computer Vision / Calibration / Test-Time Adaptation
+- **TL;DR:** The paper calibrates online-adapted classifiers by estimating whether predictions are invariant to feature-level style changes.
 
 ## Short Summary
 
-<!-- 3-5 sentences covering the problem, approach, and main findings -->
+The paper studies uncertainty calibration under test-time adaptation, where both the test distribution and the model can change during deployment. It argues that conventional static calibration and dropout-style ensembles are poorly matched to this setting. SICL estimates correctness likelihood from prediction consistency across content-preserving style variants and applies a relaxation term for collapse cases. The reported experiments show large ECE reductions across CIFAR-10-C, CIFAR-100-C, and ImageNet-C with several adaptation methods.
 
 ## Key Results
 
-<!-- 2-3 bullet points: main findings or numbers in bullet points -->
+- Average ECE reduction of about 13 percentage points over calibration baselines across the full benchmark grid.
+- On CIFAR-10-C Gaussian noise with TENT, MC Dropout reports 15.21% ECE while SICL reports 4.78% ECE.
+- The method requires no target labels, source data, or calibration training.

@@ -1,0 +1,64 @@
+import torch
+
+
+@torch.no_grad()
+def sicl_confidence(model, images, num_variants=20, seed=0):
+    was_training = model.training
+    model.eval()
+    generator = torch.Generator(device=images.device)
+    generator.manual_seed(seed)
+    logits, feature = model(images, return_feature=True)
+    original_pred = logits.argmax(dim=1)
+
+    mu = feature.mean(dim=(2, 3), keepdim=True)
+    sigma = feature.var(dim=(2, 3), keepdim=True, unbiased=False).add(1e-6).sqrt()
+    batch_mu_scale = mu.squeeze(-1).squeeze(-1).std(dim=0, unbiased=False).view(1, -1, 1, 1)
+    batch_sigma_scale = sigma.squeeze(-1).squeeze(-1).std(dim=0, unbiased=False).view(1, -1, 1, 1)
+    batch_mu_scale = batch_mu_scale.clamp_min(1e-4)
+    batch_sigma_scale = batch_sigma_scale.clamp_min(1e-4)
+
+    style_matches = torch.zeros(images.size(0), device=images.device)
+    content_matches = torch.zeros(images.size(0), device=images.device)
+    whitened = (feature - mu) / sigma
+    white_scale = whitened.var(dim=(2, 3), keepdim=True, unbiased=False).add(1e-6).sqrt()
+
+    for _ in range(num_variants):
+        eps_mu = torch.randn(mu.shape, device=images.device, generator=generator)
+        eps_sigma = torch.randn(sigma.shape, device=images.device, generator=generator)
+        perturbed_mu = mu + batch_mu_scale * eps_mu
+        perturbed_sigma = (sigma + batch_sigma_scale * eps_sigma).clamp_min(1e-4)
+        style_feature = perturbed_sigma * whitened + perturbed_mu
+        style_pred = model(images, feature_override=style_feature).argmax(dim=1)
+        style_matches += (style_pred == original_pred).float()
+
+        content_noise = torch.randn(feature.shape, device=images.device, generator=generator) * white_scale
+        content_feature = sigma * (whitened + content_noise) + mu
+        content_pred = model(images, feature_override=content_feature).argmax(dim=1)
+        content_matches += (content_pred == original_pred).float()
+
+    gamma_style = style_matches / float(num_variants)
+    gamma_content = content_matches / float(num_variants)
+    confidence = gamma_style * (1.0 - gamma_content)
+    if was_training:
+        model.train()
+    return logits, confidence.clamp(0.0, 1.0)
+
+
+@torch.no_grad()
+def msp_confidence(model, images):
+    model.eval()
+    logits = model(images)
+    conf, _ = torch.softmax(logits, dim=1).max(dim=1)
+    return logits, conf
+
+
+@torch.no_grad()
+def mc_dropout_confidence(model, images, num_variants=20):
+    model.train()
+    probs = []
+    for _ in range(num_variants):
+        probs.append(torch.softmax(model(images), dim=1))
+    mean_probs = torch.stack(probs, dim=0).mean(dim=0)
+    conf, _ = mean_probs.max(dim=1)
+    logits = torch.log(mean_probs.clamp_min(1e-8))
+    return logits, conf

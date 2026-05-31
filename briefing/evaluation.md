@@ -1,15 +1,11 @@
-# Evaluation
-
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
-
 ## Metrics
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
+The primary metric is expected calibration error (ECE, percent, lower is better), computed from prediction correctness and reported confidence using 15 equal-width confidence bins. Accuracy (percent, higher is better) is a constraint metric: calibration improvements should not come from changing the task into one with much worse recognition performance. Brier score is a secondary calibration metric on the correctness likelihood.
 
 ## Baselines and Targets
 
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
+The paper reports, for CIFAR-10-C Gaussian noise severity 5 with TENT adaptation, 15.21% ECE for MC Dropout and 4.78% ECE for the proposed confidence estimator. The same TTA run reports 77.1% classification accuracy. The complete paper averages over more corruptions, datasets, architectures, and adaptation methods; this gym starts from the Gaussian-noise slice as the minimum core-claim benchmark.
 
 ## Evaluation Protocol
 
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+Train a CIFAR-10 source classifier on the CIFAR-10 training split, adapt it online on the CIFAR-10-C target stream without labels, and write predictions plus correctness-likelihood confidences for the severity-5 Gaussian-noise stream. `scripts/evaluate.sh` reads the saved prediction artifact and writes `scoring/scores.json`.

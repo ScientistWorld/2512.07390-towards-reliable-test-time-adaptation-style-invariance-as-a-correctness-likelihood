@@ -2,20 +2,10 @@
 
 **Current: none**
 
-<!-- Milestone levels (update "Current" above as you progress):
-  none             — just started, no meaningful progress yet
-  method_runs      — the paper's method executes end-to-end without errors
-  core_claim       — minimum experiment supports the paper's central claim
-  core_claim_plus  — core claim reproduced on additional settings
-  secondary_claims — secondary results or contributions reproduced
-  majority         — more than half of reported results reproduced
-  near_complete    — most results reproduced, only minor gaps remain
-  full             — all reported results reproduced
--->
-
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-05-31 20:31] - none
+- Read the paper and identified SICL as the core algorithm: style-perturbed first-layer features, style-consistency confidence, and content-perturbation relaxation.
+- Implemented a compact CIFAR-10/CIFAR-10-C reproduction pipeline and prepared a GPU job to train a source classifier, run TENT adaptation, and evaluate MC Dropout versus SICL on CIFAR-10-C Gaussian noise.
 
 ## Stop Justification
-- Completed at milestone `none`.

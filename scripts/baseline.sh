@@ -17,4 +17,7 @@ set -e
 
 cd /home/user
 
-# TODO: run baseline
+if [ ! -e outputs/sicl_cifar10c_gaussian_tent/predictions.npz ]; then
+  python -m method.run_sicl_experiment --num-variants 5 "$@"
+fi
+bash scripts/evaluate.sh outputs/sicl_cifar10c_gaussian_tent/predictions.npz

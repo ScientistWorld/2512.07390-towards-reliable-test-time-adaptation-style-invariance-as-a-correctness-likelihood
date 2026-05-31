@@ -26,5 +26,5 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+INPUT="${1:-outputs/sicl_cifar10c_gaussian_tent/predictions.npz}"
+python -m eval.evaluate_predictions --input "$INPUT" --output scoring/scores.json

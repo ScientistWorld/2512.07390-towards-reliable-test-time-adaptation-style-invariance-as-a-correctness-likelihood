@@ -2,36 +2,26 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Paper analysis is complete for the core claim.
+- CIFAR-10-C has been downloaded into `data/downloads/` and CIFAR-10 is available through the local data link.
+- Implemented method code for source training, TENT adaptation, MC Dropout confidence, and SICL confidence.
+- Implemented evaluation code that reads saved predictions and writes `scoring/scores.json`.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+- No reproduced scores yet. The next submitted GPU job will train and evaluate the first core-claim experiment.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Run the GPU job.
+- Inspect `scoring/scores.json` and compare with `scoring/reference.json`.
+- If the source model is too weak or SICL does not beat MC Dropout, adjust training scale/hyperparameters and resubmit.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- The shared dataset directory was read-only for CIFAR-10-C, so the archive was downloaded into workspace-local `data/downloads/`. `scripts/download.sh` remains portable and can fetch both CIFAR-10 and CIFAR-10-C on a fresh clone.
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
-
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
-
+- The paper evaluates ResNet-50/101 and ViT backbones trained for CIFAR/ImageNet corruption benchmarks. This initial reproduction uses a compact CIFAR ResNet trained from scratch to fit the available budget while preserving the TTA procedure and the SICL computation.
+- The paper averages over all 15 CIFAR-10-C corruptions and multiple TTA methods. This first target uses the Gaussian-noise severity-5 slice with TENT, which is directly reported in the supplementary table and is sufficient for a minimum core-claim test if the method works.

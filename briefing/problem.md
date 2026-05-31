@@ -1,17 +1,11 @@
-# Problem Definition
-
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
-
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+How can a deployed image classifier that adapts online to unlabeled, shifted test data produce reliable per-instance confidence estimates while its input distribution and model parameters are changing?
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
+Test-time adaptation can recover accuracy under corruptions and domain shifts, but unreliable confidence makes the adapted model risky to deploy in settings where downstream decisions depend on knowing when predictions are likely wrong.
 
 ## Success Criteria
 
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+A successful solution lowers expected calibration error on corrupted test streams while preserving the adapted classifier's accuracy, uses no target labels, and remains usable as an online inference-time module.
