@@ -6,6 +6,7 @@
 - CIFAR-10-C has been downloaded into `data/downloads/` and CIFAR-10 is available through the local data link.
 - Implemented method code for source training, TENT adaptation, MC Dropout confidence, and SICL confidence.
 - Implemented evaluation code that reads saved predictions and writes `scoring/scores.json`.
+- Continuation audit confirmed the method code contains the paper's actual SICL computation rather than a surrogate, and `eval/` does not import from `method/`.
 
 ## Results
 

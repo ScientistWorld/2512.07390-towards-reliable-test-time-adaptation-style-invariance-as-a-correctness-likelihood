@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: none
-notes: "Smoke-test the SICL reproduction pipeline: train compact CIFAR source model, run TENT adaptation on CIFAR-10-C Gaussian noise, write predictions, and evaluate ECE."
+notes: "Continuation audit found no scores yet. Submit the SICL/TENT CIFAR-10-C smoke run to produce predictions and scoring/scores.json."
