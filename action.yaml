@@ -1,6 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
-milestone: core_claim
-notes: "SICL reproduced the selected core result: 4.74% ECE on full CIFAR-10-C Gaussian severity-5/TENT, matching the paper's 4.78% SICL report while preserving accuracy. MC Dropout baseline mismatch is documented."
+action: pending
+gpus: 1
+test: false
+milestone: method_runs
+notes: ""
