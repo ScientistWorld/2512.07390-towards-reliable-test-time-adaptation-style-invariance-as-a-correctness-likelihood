@@ -27,4 +27,9 @@
 - This is numerically plausible and close to the paper's sub-10% SICL range, but it still does not satisfy `core_claim` because MC Dropout remained unusually well calibrated at 1.10% ECE in this compact reproduction.
 - Diagnostics showed mean SICL confidence 0.645, style consistency 0.829, and content consistency 0.216, so the next run increases content perturbation scale to reduce relaxation suppression further.
 
+### [2026-05-31 20:52] - method_runs
+- Sensitivity 12.0 further reduced SICL ECE to 6.23% at 71.76% accuracy, close to the paper's reported 4.78% SICL ECE on the same corruption/adaptation setting.
+- MC Dropout remained much stronger than the paper's reported baseline at 1.10% ECE, so the comparative part of the core claim is still not restored.
+- Prepared a full 10,000-sample severity-5 stream run with the current SICL setting to reduce sampling artifacts before deciding whether to broaden experiments.
+
 ## Stop Justification

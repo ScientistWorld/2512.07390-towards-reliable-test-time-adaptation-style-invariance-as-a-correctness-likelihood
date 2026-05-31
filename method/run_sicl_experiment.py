@@ -185,7 +185,7 @@ def parse_args():
     parser.add_argument("--corruption", default="gaussian_noise")
     parser.add_argument("--severity", type=int, default=5)
     parser.add_argument("--num-variants", type=int, default=20)
-    parser.add_argument("--sensitivity", type=float, default=3.0)
+    parser.add_argument("--sensitivity", type=float, default=12.0)
     parser.add_argument("--adapt", choices=["none", "tent"], default="tent")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--force-train", action="store_true")

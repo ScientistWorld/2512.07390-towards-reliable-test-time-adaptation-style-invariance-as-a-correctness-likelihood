@@ -25,10 +25,15 @@
   - SICL: 8.53% ECE, 71.76% accuracy.
   - Mean diagnostics: SICL confidence 0.645, style consistency 0.829, content consistency 0.216.
 - This is a substantial improvement and is within the paper's broad SICL calibration range, but it is still `method_runs` rather than `core_claim` because it has not beaten the MC Dropout baseline on this compact run.
+- Sensitivity 12.0 rerun:
+  - MC Dropout: 1.10% ECE, 72.22% accuracy.
+  - SICL: 6.23% ECE, 71.76% accuracy.
+  - Mean diagnostics: SICL confidence 0.667, style consistency 0.829, content consistency 0.191.
+- SICL is now close to the paper's reported 4.78% ECE, but the compact-model MC Dropout baseline remains far better than the paper's 15.21% baseline and prevents a clean comparative core-claim milestone.
 
 ## Remaining
 
-- Rerun target evaluation with a slightly stronger content perturbation scale so mean SICL confidence better matches observed target accuracy without changing SICL's computational structure.
+- Run the full 10,000-sample Gaussian-noise severity-5 stream with the current SICL setting to reduce sampling artifacts in both SICL and MC Dropout estimates.
 - Inspect `scoring/scores.json` and compare with `scoring/reference.json`.
 - If SICL still does not beat MC Dropout, use the diagnostics to adjust only SICL scale/training hyperparameters that preserve the paper's algorithm.
 
