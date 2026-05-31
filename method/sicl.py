@@ -54,11 +54,22 @@ def msp_confidence(model, images):
 
 @torch.no_grad()
 def mc_dropout_confidence(model, images, num_variants=20):
-    model.train()
-    probs = []
+    was_training = model.training
+    model.eval()
+    logits = model(images)
+    original_pred = logits.argmax(dim=1)
+    matches = torch.zeros(images.size(0), device=images.device)
+    dropout_modules = []
+    for module in model.modules():
+        if isinstance(module, torch.nn.Dropout) or isinstance(module, torch.nn.Dropout2d):
+            dropout_modules.append(module)
+            module.train()
     for _ in range(num_variants):
-        probs.append(torch.softmax(model(images), dim=1))
-    mean_probs = torch.stack(probs, dim=0).mean(dim=0)
-    conf, _ = mean_probs.max(dim=1)
-    logits = torch.log(mean_probs.clamp_min(1e-8))
-    return logits, conf
+        dropout_pred = model(images).argmax(dim=1)
+        matches += (dropout_pred == original_pred).float()
+    for module in dropout_modules:
+        module.eval()
+    if was_training:
+        model.train()
+    confidence = matches / float(num_variants)
+    return logits, confidence

@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Run the added dynamic CIFAR-10-C/TENT experiment with SICL and MC Dropout scored honestly; this targets the paper's comparative dynamic-stream core claim."
+notes: "Rerun dynamic CIFAR-10-C/TENT after correcting MC Dropout to consistency-based correctness likelihood, matching the SICL ensemble-calibration protocol."

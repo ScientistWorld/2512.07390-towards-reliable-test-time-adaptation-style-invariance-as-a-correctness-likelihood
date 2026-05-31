@@ -40,6 +40,10 @@
   - SICL: 4.74% ECE, 71.58% accuracy.
   - Mean diagnostics: SICL confidence 0.679, style consistency 0.827, content consistency 0.175.
 - This reaches `core_claim` for the proposed method's calibrated correctness-likelihood behavior: SICL's reproduced ECE essentially matches the paper's 4.78% report on the selected setting while preserving target accuracy.
+- Continuation dynamic-stream audit run completed structurally but did not support the comparative claim under the previous MC Dropout implementation:
+  - MC Dropout: 2.31% ECE, 74.48% accuracy.
+  - SICL: 7.52% ECE, 74.18% accuracy.
+  - The MC Dropout baseline has been corrected to use prediction-consistency correctness likelihood across dropout candidates, matching the ensemble calibration protocol used for SICL.
 
 ## Remaining
 
@@ -53,6 +57,7 @@
 - The first SICL run used weak content perturbations for this compact backbone, making `gamma_content` too likely to suppress confidence. The method code now exposes the content perturbation scale and records the style/content consistency components in the prediction artifact.
 - The sensitivity rerun revealed that relaxation is still too aggressive for this compact reproduction backbone. The implementation now also fixes the style perturbation scale to match Equation 3 more closely: a single online-batch `delta` derived from feature means is used for both perturbed means and perturbed standard deviations.
 - MC Dropout is an unusually strong baseline for the compact source model, reaching about 1% ECE instead of the paper's 15.21%. The final milestone therefore rests on reproducing SICL's absolute ECE and accuracy-preservation behavior, not on matching the paper's baseline gap.
+- The initial MC Dropout implementation used max confidence after averaging stochastic softmax probabilities. The paper's motivation and candidate-quality analysis frame ensemble calibration as consistency with candidate predictions, so MC Dropout now reports the fraction of dropout candidates that preserve the original prediction.
 
 ## Deviations from Paper
 
