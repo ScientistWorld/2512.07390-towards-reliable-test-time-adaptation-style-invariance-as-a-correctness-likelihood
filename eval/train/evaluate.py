@@ -1,0 +1,114 @@
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+SPLIT_SEED = 20261219
+SLICE_NAME = "train"
+
+
+def expected_calibration_error(correct, confidence, n_bins=15):
+    correct = correct.astype(np.float64)
+    confidence = confidence.astype(np.float64)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    for low, high in zip(edges[:-1], edges[1:]):
+        if high == 1.0:
+            mask = (confidence >= low) & (confidence <= high)
+        else:
+            mask = (confidence >= low) & (confidence < high)
+        if not np.any(mask):
+            continue
+        ece += mask.mean() * abs(correct[mask].mean() - confidence[mask].mean())
+    return float(ece * 100.0)
+
+
+def split_indices(num_examples):
+    order = sorted(
+        range(num_examples),
+        key=lambda index: hashlib.blake2b(
+            f"{SPLIT_SEED}:{index}".encode("ascii"), digest_size=8
+        ).digest(),
+    )
+    midpoint = num_examples // 2
+    return np.array(sorted(order[:midpoint]), dtype=np.int64)
+
+
+def discover_methods(data):
+    methods = []
+    for key in data.files:
+        if not key.endswith("_pred"):
+            continue
+        method_name = key[: -len("_pred")]
+        if f"{method_name}_conf" in data.files:
+            methods.append(method_name)
+    return sorted(methods)
+
+
+def summarize_method(labels, pred, conf):
+    correct = pred == labels
+    return {
+        "ece_percent": expected_calibration_error(correct, conf),
+        "accuracy_percent": float(correct.mean() * 100.0),
+        "brier_score_percent": float(np.mean((conf.astype(np.float64) - correct.astype(np.float64)) ** 2) * 100.0),
+    }
+
+
+def evaluate_predictions(input_path):
+    data = np.load(input_path, allow_pickle=True)
+    labels = data["labels"]
+    indices = split_indices(len(labels))
+    methods = discover_methods(data)
+    results = {}
+    for method_name in methods:
+        results[method_name] = summarize_method(
+            labels[indices],
+            data[f"{method_name}_pred"][indices],
+            data[f"{method_name}_conf"][indices],
+        )
+    metadata = data["metadata"].item() if "metadata" in data else {}
+    experiment_name = metadata.get("experiment", "cifar10c_gaussian_tent")
+    return experiment_name, {
+        "_meta": {
+            "slice": SLICE_NAME,
+            "split_seed": SPLIT_SEED,
+            "num_examples": int(len(indices)),
+            "source_artifact": str(input_path),
+        },
+        "results": results,
+    }
+
+
+def evaluate_prediction_files(input_paths, output_path):
+    scores = {
+        "_meta": {"slice": SLICE_NAME, "split_seed": SPLIT_SEED},
+        "experiments": {},
+    }
+    for input_path in input_paths:
+        experiment_name, experiment_scores = evaluate_predictions(input_path)
+        scores["experiments"][experiment_name] = experiment_scores
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w") as handle:
+        json.dump(scores, handle, indent=2)
+    return scores
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--input",
+        nargs="+",
+        required=True,
+        help="One or more prediction artifacts produced by a method run.",
+    )
+    parser.add_argument("--output", default="scoring/scores_train.json")
+    args = parser.parse_args()
+    scores = evaluate_prediction_files(args.input, args.output)
+    print(json.dumps(scores, indent=2))
+
+
+if __name__ == "__main__":
+    main()
