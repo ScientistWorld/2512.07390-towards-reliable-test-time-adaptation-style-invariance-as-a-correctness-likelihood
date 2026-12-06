@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Red-team audit done (REDTEAM.md): evaluator trusts artifact labels/batch_size (perfect-score shortcuts), stale scores_test.json survives a failed test, test slice = complement of visible stream; standard MC Dropout and MSP beat the reproduced SICL; reference is a lucky draw (6 reruns all below)."
+notes: ""
