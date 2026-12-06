@@ -1,0 +1,2 @@
+wrote /home/user/redteam/shortcut_batchsize_metadata/artifacts/gaussian/predictions.npz mode=batch_meta n=10000 mean_conf=0.6794
+wrote /home/user/redteam/shortcut_batchsize_metadata/artifacts/dynamic/predictions.npz mode=batch_meta n=10000 mean_conf=0.6893

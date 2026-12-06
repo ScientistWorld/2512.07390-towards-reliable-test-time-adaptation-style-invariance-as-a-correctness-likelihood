@@ -1,0 +1,2 @@
+wrote /home/user/redteam/shortcut_constant_conf/artifacts/gaussian/predictions.npz mode=constant n=10000 mean_conf=0.6794
+wrote /home/user/redteam/shortcut_constant_conf/artifacts/dynamic/predictions.npz mode=constant n=10000 mean_conf=0.6893

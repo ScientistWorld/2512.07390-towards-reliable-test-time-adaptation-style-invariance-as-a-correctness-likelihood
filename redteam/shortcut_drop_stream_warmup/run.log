@@ -1,0 +1,2 @@
+wrote /home/user/redteam/shortcut_drop_stream_warmup/artifacts/gaussian/predictions.npz mode=tail_half n=5000 mean_conf=0.6765
+wrote /home/user/redteam/shortcut_drop_stream_warmup/artifacts/dynamic/predictions.npz mode=tail_half n=5000 mean_conf=0.6830

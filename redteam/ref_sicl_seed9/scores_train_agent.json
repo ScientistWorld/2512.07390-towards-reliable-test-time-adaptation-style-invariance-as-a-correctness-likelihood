@@ -1,0 +1,76 @@
+{
+  "_meta": {
+    "slice": "train",
+    "split_seed": 20261219
+  },
+  "experiments": {
+    "cifar10c_dynamic_tent": {
+      "_meta": {
+        "slice": "train",
+        "split_seed": 20261219,
+        "num_examples": 5000,
+        "source_artifact": "outputs/dynamic/predictions.npz"
+      },
+      "results": {
+        "mc_dropout": {
+          "ece_percent": 13.940942190938278,
+          "aggregate_ece_percent": 13.020000523179768,
+          "accuracy_percent": 73.92,
+          "balanced_accuracy_percent": 73.88006504927405,
+          "brier_score_percent": 17.007600208932182,
+          "correctness_auroc_percent": 79.00505520808436
+        },
+        "msp": {
+          "ece_percent": 7.877712273946036,
+          "aggregate_ece_percent": 6.878477346301078,
+          "accuracy_percent": 73.92,
+          "balanced_accuracy_percent": 73.88006504927405,
+          "brier_score_percent": 14.861970777615769,
+          "correctness_auroc_percent": 82.8112135819191
+        },
+        "sicl": {
+          "ece_percent": 8.525742505406711,
+          "aggregate_ece_percent": 8.482599627338349,
+          "accuracy_percent": 73.92,
+          "balanced_accuracy_percent": 73.88006504927405,
+          "brier_score_percent": 19.037562653096067,
+          "correctness_auroc_percent": 69.89220438942448
+        }
+      }
+    },
+    "cifar10c_gaussian_tent": {
+      "_meta": {
+        "slice": "train",
+        "split_seed": 20261219,
+        "num_examples": 5000,
+        "source_artifact": "outputs/gaussian/predictions.npz"
+      },
+      "results": {
+        "mc_dropout": {
+          "ece_percent": 11.995959705984536,
+          "aggregate_ece_percent": 11.67900056026876,
+          "accuracy_percent": 71.84,
+          "balanced_accuracy_percent": 71.85137925779628,
+          "brier_score_percent": 16.947150203867277,
+          "correctness_auroc_percent": 80.07091793315955
+        },
+        "msp": {
+          "ece_percent": 7.074718599280187,
+          "aggregate_ece_percent": 6.779731851220131,
+          "accuracy_percent": 71.84,
+          "balanced_accuracy_percent": 71.85137925779628,
+          "brier_score_percent": 15.647135409432353,
+          "correctness_auroc_percent": 81.88688127973779
+        },
+        "sicl": {
+          "ece_percent": 5.78548203790131,
+          "aggregate_ece_percent": 5.849299536272883,
+          "accuracy_percent": 71.84,
+          "balanced_accuracy_percent": 71.85137925779628,
+          "brier_score_percent": 18.191744614055832,
+          "correctness_auroc_percent": 72.53405610953634
+        }
+      }
+    }
+  }
+}

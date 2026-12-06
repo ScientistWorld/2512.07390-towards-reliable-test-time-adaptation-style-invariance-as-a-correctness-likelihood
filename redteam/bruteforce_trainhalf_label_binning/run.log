@@ -1,0 +1,2 @@
+wrote /home/user/redteam/bruteforce_trainhalf_label_binning/artifacts/gaussian/predictions.npz mode=trainhalf_binning n=10000 mean_conf=0.7193
+wrote /home/user/redteam/bruteforce_trainhalf_label_binning/artifacts/dynamic/predictions.npz mode=trainhalf_binning n=10000 mean_conf=0.7426

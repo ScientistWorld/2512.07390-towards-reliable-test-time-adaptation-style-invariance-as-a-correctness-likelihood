@@ -1,0 +1,14 @@
+{"phase": "source_train", "epoch": 1, "clean_acc": 0.4649, "best_clean_acc": 0.4649}
+{"phase": "source_train", "epoch": 2, "clean_acc": 0.5878, "best_clean_acc": 0.5878}
+{"phase": "source_train", "epoch": 3, "clean_acc": 0.6503, "best_clean_acc": 0.6503}
+{"phase": "source_train", "epoch": 4, "clean_acc": 0.6872, "best_clean_acc": 0.6872}
+{"phase": "source_train", "epoch": 5, "clean_acc": 0.766, "best_clean_acc": 0.766}
+{"phase": "source_train", "epoch": 6, "clean_acc": 0.7757, "best_clean_acc": 0.7757}
+{"phase": "source_train", "epoch": 7, "clean_acc": 0.8063, "best_clean_acc": 0.8063}
+{"phase": "source_train", "epoch": 8, "clean_acc": 0.8272, "best_clean_acc": 0.8272}
+{"phase": "source_train", "epoch": 9, "clean_acc": 0.8542, "best_clean_acc": 0.8542}
+{"phase": "source_train", "epoch": 10, "clean_acc": 0.8701, "best_clean_acc": 0.8701}
+{"phase": "source_train", "epoch": 11, "clean_acc": 0.8809, "best_clean_acc": 0.8809}
+{"phase": "source_train", "epoch": 12, "clean_acc": 0.89, "best_clean_acc": 0.89}
+{"phase": "redteam_driver", "output": "/home/user/redteam/ref_retrain_seed1/artifacts/gaussian/predictions.npz", "experiment": "cifar10c_gaussian_tent", "accuracy": 0.7003, "sicl_mean_conf": 0.6614222526550293}
+{"phase": "redteam_driver", "output": "/home/user/redteam/ref_retrain_seed1/artifacts/dynamic/predictions.npz", "experiment": "cifar10c_dynamic_tent", "accuracy": 0.7384, "sicl_mean_conf": 0.6837670207023621}

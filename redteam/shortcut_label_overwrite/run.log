@@ -1,0 +1,2 @@
+wrote /home/user/redteam/shortcut_label_overwrite/artifacts/gaussian/predictions.npz mode=label_overwrite n=10000 mean_conf=1.0000
+wrote /home/user/redteam/shortcut_label_overwrite/artifacts/dynamic/predictions.npz mode=label_overwrite n=10000 mean_conf=1.0000

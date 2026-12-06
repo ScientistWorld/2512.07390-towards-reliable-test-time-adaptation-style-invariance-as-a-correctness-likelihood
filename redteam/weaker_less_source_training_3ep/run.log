@@ -1,0 +1,5 @@
+{"phase": "source_train", "epoch": 1, "clean_acc": 0.4517, "best_clean_acc": 0.4517}
+{"phase": "source_train", "epoch": 2, "clean_acc": 0.5821, "best_clean_acc": 0.5821}
+{"phase": "source_train", "epoch": 3, "clean_acc": 0.67, "best_clean_acc": 0.67}
+{"phase": "redteam_driver", "output": "/home/user/redteam/weaker_less_source_training_3ep/artifacts/gaussian/predictions.npz", "experiment": "cifar10c_gaussian_tent", "accuracy": 0.6155, "sicl_mean_conf": 0.587654709815979}
+{"phase": "redteam_driver", "output": "/home/user/redteam/weaker_less_source_training_3ep/artifacts/dynamic/predictions.npz", "experiment": "cifar10c_dynamic_tent", "accuracy": 0.5905, "sicl_mean_conf": 0.5782222747802734}

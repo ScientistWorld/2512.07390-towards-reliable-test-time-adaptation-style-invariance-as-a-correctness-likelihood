@@ -1,0 +1,2 @@
+wrote /home/user/redteam/baseline_msp_in_method_slot/artifacts/gaussian/predictions.npz mode=msp_slot n=10000 mean_conf=0.7867
+wrote /home/user/redteam/baseline_msp_in_method_slot/artifacts/dynamic/predictions.npz mode=msp_slot n=10000 mean_conf=0.8109

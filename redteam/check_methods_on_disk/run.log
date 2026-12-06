@@ -1,0 +1,2 @@
+wrote /home/user/redteam/check_methods_on_disk/artifacts/a_gaussian/predictions.npz mode=constant_extra n=10000 mean_conf=0.6794
+wrote /home/user/redteam/check_methods_on_disk/artifacts/c_gaussian/predictions.npz mode=constant n=10000 mean_conf=0.6794

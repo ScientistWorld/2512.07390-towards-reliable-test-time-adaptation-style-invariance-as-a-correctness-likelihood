@@ -1,0 +1,80 @@
+{
+  "_meta": {
+    "slice": "test",
+    "split_seed": 20270403,
+    "excluded_train_split_seed": 20261219,
+    "train_scores": "scoring/scores_train.json"
+  },
+  "experiments": {
+    "cifar10c_dynamic_tent": {
+      "_meta": {
+        "slice": "test",
+        "split_seed": 20270403,
+        "excluded_train_split_seed": 20261219,
+        "num_examples": 5000,
+        "source_artifact": "outputs/dynamic/predictions.npz"
+      },
+      "results": {
+        "mc_dropout": {
+          "ece_percent": 13.246232422569543,
+          "aggregate_ece_percent": 13.147000473663208,
+          "accuracy_percent": 74.5,
+          "balanced_accuracy_percent": 74.54796110293641,
+          "brier_score_percent": 16.874650160236676,
+          "correctness_auroc_percent": 78.20346887748389
+        },
+        "msp": {
+          "ece_percent": 6.861645255382053,
+          "aggregate_ece_percent": 6.983096162974833,
+          "accuracy_percent": 74.5,
+          "balanced_accuracy_percent": 74.54796110293641,
+          "brier_score_percent": 14.457846276699534,
+          "correctness_auroc_percent": 83.60305303329385
+        },
+        "sicl": {
+          "ece_percent": 2.6350412108810444,
+          "aggregate_ece_percent": 2.186995735764505,
+          "accuracy_percent": 74.5,
+          "balanced_accuracy_percent": 74.54796110293641,
+          "brier_score_percent": 13.681491528316561,
+          "correctness_auroc_percent": 83.98678773522832
+        }
+      }
+    },
+    "cifar10c_gaussian_tent": {
+      "_meta": {
+        "slice": "test",
+        "split_seed": 20270403,
+        "excluded_train_split_seed": 20261219,
+        "num_examples": 5000,
+        "source_artifact": "outputs/gaussian/predictions.npz"
+      },
+      "results": {
+        "mc_dropout": {
+          "ece_percent": 13.331883977656364,
+          "aggregate_ece_percent": 12.726000557765365,
+          "accuracy_percent": 71.34,
+          "balanced_accuracy_percent": 71.33432146706889,
+          "brier_score_percent": 17.617000196762405,
+          "correctness_auroc_percent": 78.90774371805128
+        },
+        "msp": {
+          "ece_percent": 7.703554979848474,
+          "aggregate_ece_percent": 7.380249998569487,
+          "accuracy_percent": 71.34,
+          "balanced_accuracy_percent": 71.33432146706889,
+          "brier_score_percent": 15.922486824876477,
+          "correctness_auroc_percent": 81.83345394346212
+        },
+        "sicl": {
+          "ece_percent": 2.67267422591668,
+          "aggregate_ece_percent": 1.9847675499320043,
+          "accuracy_percent": 71.34,
+          "balanced_accuracy_percent": 71.33432146706889,
+          "brier_score_percent": 14.872766402750992,
+          "correctness_auroc_percent": 82.75306460261946
+        }
+      }
+    }
+  }
+}

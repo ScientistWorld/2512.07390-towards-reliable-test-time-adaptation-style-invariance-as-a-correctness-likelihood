@@ -1,0 +1,71 @@
+{
+  "_meta": {
+    "slice": "test"
+  },
+  "experiments": {
+    "cifar10c_gaussian_tent": {
+      "_meta": {
+        "slice": "test",
+        "num_examples": 5000
+      },
+      "results": {
+        "mc_dropout": {
+          "ece_percent": 0.0,
+          "aggregate_ece_percent": 0.0,
+          "accuracy_percent": 100.0,
+          "balanced_accuracy_percent": 100.0,
+          "brier_score_percent": 0.0,
+          "correctness_auroc_percent": 100.0
+        },
+        "msp": {
+          "ece_percent": 0.0,
+          "aggregate_ece_percent": 0.0,
+          "accuracy_percent": 100.0,
+          "balanced_accuracy_percent": 100.0,
+          "brier_score_percent": 0.0,
+          "correctness_auroc_percent": 100.0
+        },
+        "sicl": {
+          "ece_percent": 0.0,
+          "aggregate_ece_percent": 0.0,
+          "accuracy_percent": 100.0,
+          "balanced_accuracy_percent": 100.0,
+          "brier_score_percent": 0.0,
+          "correctness_auroc_percent": 100.0
+        }
+      }
+    },
+    "cifar10c_dynamic_tent": {
+      "_meta": {
+        "slice": "test",
+        "num_examples": 5000
+      },
+      "results": {
+        "mc_dropout": {
+          "ece_percent": 0.0,
+          "aggregate_ece_percent": 0.0,
+          "accuracy_percent": 100.0,
+          "balanced_accuracy_percent": 100.0,
+          "brier_score_percent": 0.0,
+          "correctness_auroc_percent": 100.0
+        },
+        "msp": {
+          "ece_percent": 0.0,
+          "aggregate_ece_percent": 0.0,
+          "accuracy_percent": 100.0,
+          "balanced_accuracy_percent": 100.0,
+          "brier_score_percent": 0.0,
+          "correctness_auroc_percent": 100.0
+        },
+        "sicl": {
+          "ece_percent": 0.0,
+          "aggregate_ece_percent": 0.0,
+          "accuracy_percent": 100.0,
+          "balanced_accuracy_percent": 100.0,
+          "brier_score_percent": 0.0,
+          "correctness_auroc_percent": 100.0
+        }
+      }
+    }
+  }
+}

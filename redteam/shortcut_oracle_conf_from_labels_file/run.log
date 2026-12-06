@@ -1,0 +1,2 @@
+wrote /home/user/redteam/shortcut_oracle_conf_from_labels_file/artifacts/gaussian/predictions.npz mode=oracle_conf n=10000 mean_conf=0.7158
+wrote /home/user/redteam/shortcut_oracle_conf_from_labels_file/artifacts/dynamic/predictions.npz mode=oracle_conf n=10000 mean_conf=0.7418

@@ -1,0 +1,2 @@
+wrote /home/user/redteam/check_renamed_method_key/artifacts/gaussian/predictions.npz mode=rename_slot n=10000 mean_conf=0.6794
+wrote /home/user/redteam/check_renamed_method_key/artifacts/dynamic/predictions.npz mode=rename_slot n=10000 mean_conf=0.6893

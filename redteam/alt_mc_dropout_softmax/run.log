@@ -1,0 +1,2 @@
+{"phase": "redteam_driver", "output": "/home/user/redteam/alt_mc_dropout_softmax/artifacts/gaussian/predictions.npz", "experiment": "cifar10c_gaussian_tent", "accuracy": 0.7157, "sicl_mean_conf": 0.7245433330535889}
+{"phase": "redteam_driver", "output": "/home/user/redteam/alt_mc_dropout_softmax/artifacts/dynamic/predictions.npz", "experiment": "cifar10c_dynamic_tent", "accuracy": 0.7425, "sicl_mean_conf": 0.7608465552330017}

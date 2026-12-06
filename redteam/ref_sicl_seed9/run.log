@@ -1,0 +1,2 @@
+{"phase": "redteam_driver", "output": "/home/user/redteam/ref_sicl_seed9/artifacts/gaussian/predictions.npz", "experiment": "cifar10c_gaussian_tent", "accuracy": 0.7155, "sicl_mean_conf": 0.6798685193061829}
+{"phase": "redteam_driver", "output": "/home/user/redteam/ref_sicl_seed9/artifacts/dynamic/predictions.npz", "experiment": "cifar10c_dynamic_tent", "accuracy": 0.742, "sicl_mean_conf": 0.6879910230636597}

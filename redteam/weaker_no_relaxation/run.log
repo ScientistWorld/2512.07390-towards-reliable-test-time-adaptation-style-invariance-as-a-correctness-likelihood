@@ -1,0 +1,2 @@
+wrote /home/user/redteam/weaker_no_relaxation/artifacts/gaussian/predictions.npz mode=no_relax n=10000 mean_conf=0.8270
+wrote /home/user/redteam/weaker_no_relaxation/artifacts/dynamic/predictions.npz mode=no_relax n=10000 mean_conf=0.8395
