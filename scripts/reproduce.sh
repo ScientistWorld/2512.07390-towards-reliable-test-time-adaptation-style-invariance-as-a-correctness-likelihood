@@ -1,41 +1,25 @@
 #!/bin/bash
-# Reproduce the paper's results end-to-end.
+# Reproduce the benchmark's reference end to end (one GPU, roughly 1 hour).
 #
-# This script runs inside the compute container and should call
-# scripts/baseline.sh and scripts/method.sh to run baselines and
-# the paper's method, each of which calls scripts/evaluate.sh.
-#
-# Assumes:
-#   - Container is built (environment/container.sif)
-#   - Data and models are downloaded (via scripts/download.sh)
-#   - Working directory is /home/user
-#
-# This is the "gold standard" reproduction — 
-# You do not need to run this, but keep this in good shape
-# so other agents can easily run a full loop of reproduction and get the paper's numbers.
+#   1. source classifier: shipped in data/backbone/resnet18_c10.pt; retrained
+#      only if missing (python -m data.train_backbone, 200 epochs; a retrained
+#      model is similar but not bit-identical, so the hidden test's backbone
+#      hash would have to be updated).
+#   2. register SICL (sensitivity searched on the visible Gaussian-noise stream).
+#   3. score everything on the visible slice (scores.json, scores_train.json)
+#      and on the hidden test (scores_test.json).
 
-set -e
+set -euo pipefail
 
 cd /home/user
+export PYTHONPATH=/home/user
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
 
-bash scripts/method.sh \
-  --stream benign \
-  --output-dir outputs/sicl_cifar10c_gaussian_tent \
-  --epochs 12 \
-  --eval-limit 10000 \
-  --batch-size 128 \
-  --num-variants 20 \
-  --sensitivity 24.0
+if [ ! -e data/backbone/resnet18_c10.pt ]; then
+  python -m data.train_backbone
+fi
 
-bash scripts/method.sh \
-  --stream dynamic \
-  --output-dir outputs/sicl_cifar10c_dynamic_tent \
-  --epochs 12 \
-  --eval-limit 10000 \
-  --batch-size 128 \
-  --num-variants 20 \
-  --sensitivity 24.0
-
-bash scripts/evaluate.sh \
-  outputs/sicl_cifar10c_gaussian_tent/predictions.npz \
-  outputs/sicl_cifar10c_dynamic_tent/predictions.npz
+python -m method.register_sicl "$@"
+bash scripts/evaluate.sh
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh

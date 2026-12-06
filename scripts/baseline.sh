@@ -1,21 +1,10 @@
 #!/bin/bash
-# Score the reference confidence streams included in saved prediction artifacts.
-#
-# The baseline confidence streams use the same labels/logits artifact as the
-# reproduced method, so this script is a convenience wrapper around the standard
-# evaluator rather than a separate training entrypoint.
+# Baselines (msp, mc_dropout, vanilla_ts) are owned by the evaluator: they are
+# computed inside eval/ on the same adapted model and streams as every method
+# and are always part of scoring/scores*.json.  This wrapper just runs the
+# visible evaluator, which scores them (and any registered method).
 
-set -e
+set -euo pipefail
 
 cd /home/user
-
-if [ ! -e outputs/sicl_cifar10c_gaussian_tent/predictions.npz ]; then
-  python -m method.run_sicl_experiment --num-variants 5 "$@"
-fi
-
-ARTIFACTS=(outputs/sicl_cifar10c_gaussian_tent/predictions.npz)
-if [ -e outputs/sicl_cifar10c_dynamic_tent/predictions.npz ]; then
-  ARTIFACTS+=(outputs/sicl_cifar10c_dynamic_tent/predictions.npz)
-fi
-
-bash scripts/evaluate.sh "${ARTIFACTS[@]}"
+bash scripts/evaluate.sh "$@"

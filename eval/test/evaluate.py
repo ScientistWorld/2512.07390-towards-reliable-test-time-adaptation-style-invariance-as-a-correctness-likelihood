@@ -1,164 +1,163 @@
+"""Hidden-test evaluator: scores every confidence estimator registered on disk.
+
+Run with no arguments (``bash scripts/evaluate_test.sh``).  Methods are
+discovered from ``outputs/<name>/estimator.json`` exactly as on the visible
+slice.  The hidden streams are built here, in memory, from SHA-256-verified
+inputs; each method runs in its own worker process that receives images only.
+Labels are attached after the worker returns.  Every discovered method, every
+evaluator-owned baseline and the ranked ``sicl`` slot always get an entry in
+every experiment: a method that is missing, crashes, times out, returns an
+invalid confidence, or whose adapted-model predictions diverge from the
+evaluator's gets the worst value of every metric.  If the evaluator itself
+cannot run (e.g. tampered inputs), every method is written as failed.
+"""
+
 import argparse
-import hashlib
 import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
 from pathlib import Path
 
 import numpy as np
 
-from eval.metrics import (
-    balanced_accuracy,
-    brier_score,
-    correctness_auroc,
-    cumulative_expected_calibration_error,
-    expected_calibration_error,
-)
+from eval.test import bench as core
+
+OUTPUT = Path("scoring/scores_test.json")
+REGISTRY = Path("outputs")
+LOG_DIR = Path("outputs/_test_logs")
+WORKER_TIMEOUT = 7200.0   # seconds per method; the reference needs a few minutes on one GPU
 
 
-TRAIN_SPLIT_SEED = 20261219
-SPLIT_SEED = 20270403
-SLICE_NAME = "test"
-
-
-def hashed_order(num_examples, seed):
-    order = sorted(
-        range(num_examples),
-        key=lambda index: hashlib.blake2b(
-            f"{seed}:{index}".encode("ascii"), digest_size=8
-        ).digest(),
-    )
-    return order
-
-
-def split_indices(num_examples):
-    train_order = hashed_order(num_examples, TRAIN_SPLIT_SEED)
-    midpoint = num_examples // 2
-    visible_train = set(train_order[:midpoint])
-    test_order = [index for index in hashed_order(num_examples, SPLIT_SEED) if index not in visible_train]
-    return np.array(sorted(test_order[:midpoint]), dtype=np.int64)
-
-
-def discover_methods(data):
-    methods = []
-    for key in data.files:
-        if not key.endswith("_pred"):
+def discover():
+    found = {}
+    for spec in sorted(REGISTRY.glob("*/estimator.json")):
+        name = spec.parent.name
+        if name.startswith(("_", ".")) or name in core.BUILTIN_METHODS:
             continue
-        method_name = key[: -len("_pred")]
-        if f"{method_name}_conf" in data.files:
-            methods.append(method_name)
-    return sorted(methods)
+        found[name] = spec
+    return found
 
 
-def expected_methods_by_experiment(train_scores_path):
-    path = Path(train_scores_path)
-    if not path.exists():
-        return {}
-    with open(path) as handle:
-        train_scores = json.load(handle)
-    experiments = train_scores.get("experiments", train_scores)
-    expected = {}
-    for experiment_name, experiment_scores in experiments.items():
-        if experiment_name.startswith("_") or not isinstance(experiment_scores, dict):
-            continue
-        methods = experiment_scores.get("results", experiment_scores)
-        if isinstance(methods, dict):
-            expected[experiment_name] = sorted(
-                method_name
-                for method_name, method_scores in methods.items()
-                if not method_name.startswith("_") and isinstance(method_scores, dict)
-            )
-    return expected
+def all_method_names(methods):
+    return list(core.BUILTIN_METHODS) + [m for m in core.REQUIRED_METHODS if m not in methods] + list(methods)
 
 
-def summarize_method(labels, pred, conf, batch_size):
-    if labels.shape[0] != pred.shape[0] or labels.shape[0] != conf.shape[0]:
-        raise ValueError("labels, predictions, and confidences must have matching lengths")
-    if np.any(~np.isfinite(conf)) or np.any((conf < 0.0) | (conf > 1.0)):
-        raise ValueError("confidence arrays must contain finite values in [0, 1]")
-    correct = pred == labels
-    return {
-        "ece_percent": cumulative_expected_calibration_error(correct, conf, batch_size=batch_size),
-        "aggregate_ece_percent": expected_calibration_error(correct, conf),
-        "accuracy_percent": float(correct.mean() * 100.0),
-        "balanced_accuracy_percent": balanced_accuracy(labels, pred),
-        "brier_score_percent": brier_score(correct, conf),
-        "correctness_auroc_percent": correctness_auroc(correct, conf),
-    }
-
-
-def evaluate_predictions(input_path, expected_methods):
-    data = np.load(input_path, allow_pickle=True)
-    labels = data["labels"]
-    indices = split_indices(len(labels))
-    metadata = data["metadata"].item() if "metadata" in data else {}
-    batch_size = int(metadata.get("batch_size", 128))
-    experiment_name = metadata.get("experiment", "cifar10c_gaussian_tent")
-    discovered_methods = discover_methods(data)
-    methods = expected_methods.get(experiment_name, discovered_methods)
-    missing = sorted(set(methods) - set(discovered_methods))
-    if missing:
-        raise ValueError(
-            f"{input_path} is missing prediction/confidence arrays for train-scored "
-            f"methods in {experiment_name}: {', '.join(missing)}"
-        )
-    results = {}
-    for method_name in methods:
-        results[method_name] = summarize_method(
-            labels[indices],
-            data[f"{method_name}_pred"][indices],
-            data[f"{method_name}_conf"][indices],
-            batch_size,
-        )
-    return experiment_name, {
-        "_meta": {
-            "slice": SLICE_NAME,
-            "split_seed": SPLIT_SEED,
-            "excluded_train_split_seed": TRAIN_SPLIT_SEED,
-            "num_examples": int(len(indices)),
-            "source_artifact": str(input_path),
-        },
-        "results": results,
-    }
-
-
-def evaluate_prediction_files(input_paths, output_path, train_scores_path):
-    expected_methods = expected_methods_by_experiment(train_scores_path)
+def write(experiments, status, extra=None):
     scores = {
         "_meta": {
-            "slice": SLICE_NAME,
-            "split_seed": SPLIT_SEED,
-            "excluded_train_split_seed": TRAIN_SPLIT_SEED,
-            "train_scores": str(train_scores_path),
+            "slice": "test",
+            "status": status,
+            "note": "Hidden streams: 8 held-out corruption types (i.i.d. orders) and 3 temporally "
+                    "correlated mixtures of them. Failed or missing methods carry the worst value "
+                    "of every metric.",
         },
-        "experiments": {},
+        "experiments": experiments,
     }
-    for input_path in input_paths:
-        experiment_name, experiment_scores = evaluate_predictions(input_path, expected_methods)
-        scores["experiments"][experiment_name] = experiment_scores
-    missing_experiments = sorted(set(expected_methods) - set(scores["experiments"]))
-    if missing_experiments:
-        raise ValueError(
-            "Test inputs did not produce every experiment present in train scores: "
-            + ", ".join(missing_experiments)
-        )
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    with open(output_path, "w") as handle:
-        json.dump(scores, handle, indent=2)
-    return scores
+    if extra:
+        scores["_meta"].update(extra)
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(str(OUTPUT) + ".tmp")
+    tmp.write_text(json.dumps(scores, indent=2))
+    os.replace(tmp, OUTPUT)
+
+
+def write_all_failed(reason):
+    methods = discover()
+    status = {name: f"failed: {reason}" for name in all_method_names(methods)}
+    experiments = {exp: {"_meta": {"error": reason}, "results": {n: dict(core.WORST) for n in status}}
+                   for exp in core.EXPERIMENTS}
+    write(experiments, status)
+    print(f"[evaluate_test] wrote all-failed scores: {reason}", flush=True)
+
+
+def run_worker(extra, log_path):
+    cmd = [sys.executable, "-m", "eval.test.worker"] + extra
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.getcwd() + os.pathsep + env.get("PYTHONPATH", "")
+    env.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    t0 = time.time()
+    with open(log_path, "w") as log:
+        try:
+            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT,
+                                timeout=WORKER_TIMEOUT, env=env).returncode
+        except subprocess.TimeoutExpired:
+            rc = "timeout"
+    return rc, time.time() - t0
+
+
+def evaluate():
+    core.verify_inputs()
+    methods = discover()
+    stream_ids = list(core.STREAMS)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="sicl_test_streams_"))
+    try:
+        for sid in stream_ids:
+            images, _labels, _corr = core.build_stream(sid)
+            np.save(tmp / f"{sid}.npy", images)
+            del _labels
+        stream_arg = ",".join(stream_ids)
+
+        rc, secs = run_worker(["--stream-dir", str(tmp), "--streams", stream_arg, "--builtins",
+                               "--out", str(tmp / "builtins.npz")], LOG_DIR / "builtins.log")
+        if rc != 0:
+            raise RuntimeError(f"evaluator baseline worker failed ({rc})")
+        raw = np.load(tmp / "builtins.npz")
+        preds = {sid: raw[f"pred__{sid}"] for sid in stream_ids}
+        confs, status, seconds = {}, {}, {"builtins": round(secs, 1)}
+        for name in core.BUILTIN_METHODS:
+            confs[name], reason = core.read_method_outputs(tmp / "builtins.npz", name, stream_ids, preds)
+            status[name] = "ok" if reason is None else f"failed: {reason}"
+            if reason is not None:
+                raise RuntimeError(f"evaluator baseline {name} invalid: {reason}")
+
+        for name, spec in methods.items():
+            out = tmp / f"method_{name}.npz"
+            rc, secs = run_worker(["--stream-dir", str(tmp), "--streams", stream_arg, "--spec", str(spec),
+                                   "--name", name, "--out", str(out)], LOG_DIR / f"{name}.log")
+            seconds[name] = round(secs, 1)
+            if rc != 0:
+                status[name] = f"failed: worker exit {rc}"
+            else:
+                confs[name], reason = core.read_method_outputs(out, name, stream_ids, preds)
+                status[name] = "ok" if reason is None else f"failed: {reason}"
+            print(f"[evaluate_test] {name}: {status[name]} ({secs:.0f}s)", flush=True)
+        for name in core.REQUIRED_METHODS:
+            status.setdefault(name, f"missing: no outputs/{name}/estimator.json")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    # Labels are attached only now, after every method has returned.
+    labels = {}
+    for sid in stream_ids:
+        _images, labels[sid], _corr = core.build_stream(sid)
+    experiments = core.score(stream_ids, labels, preds, confs, status)
+    write(experiments, status, {"worker_seconds": seconds})
+    for exp, block in experiments.items():
+        print(f"== {exp} (accuracy {block['_meta']['accuracy_percent']:.2f}%)")
+        for name, vals in block["results"].items():
+            print(f"   {name:<28}" + "  ".join(f"{m}={v:.3f}" for m, v in vals.items()))
+    print(json.dumps(status, indent=1))
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--input",
-        nargs="+",
-        required=True,
-        help="One or more prediction artifacts produced by a method run.",
-    )
-    parser.add_argument("--output", default="scoring/scores_test.json")
-    parser.add_argument("--train-scores", default="scoring/scores_train.json")
-    args = parser.parse_args()
-    scores = evaluate_prediction_files(args.input, args.output, args.train_scores)
-    print(json.dumps(scores, indent=2))
+    p = argparse.ArgumentParser()
+    p.add_argument("--write-failed", default=None, help="write an all-failed score file with this reason")
+    args = p.parse_args()
+    if args.write_failed is not None:
+        write_all_failed(args.write_failed)
+        return
+    try:
+        evaluate()
+    except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
+        write_all_failed(f"evaluator error: {exc}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

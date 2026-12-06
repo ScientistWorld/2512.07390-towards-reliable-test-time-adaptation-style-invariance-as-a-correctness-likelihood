@@ -1,114 +1,149 @@
+"""Visible-slice evaluator: scores every confidence estimator registered on disk.
+
+A method registers itself with ``outputs/<name>/estimator.json``::
+
+    {"entry": "package.module:FactoryOrClass", "kwargs": {...}}
+
+The evaluator builds the visible target streams, runs the fixed online
+adaptation once per method in a separate worker process, asks the estimator
+for a confidence per sample, and only then attaches the labels and computes
+the metrics.  The evaluator-owned baselines (msp, mc_dropout, vanilla_ts) are
+always scored; a method that crashes, times out or returns invalid confidences
+gets the worst value of every metric, as does the ranked ``sicl`` slot when no
+estimator is registered under that name.
+
+Usage:
+    python -m eval.train.evaluate [--output scoring/scores_train.json]
+        [--methods a,b] [--streams s1,s2] [--registry outputs]
+"""
+
 import argparse
-import hashlib
 import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
 
-from eval.metrics import (
-    balanced_accuracy,
-    brier_score,
-    correctness_auroc,
-    cumulative_expected_calibration_error,
-    expected_calibration_error,
-)
+from eval.train import bench as core
 
 
-SPLIT_SEED = 20261219
-SLICE_NAME = "train"
-
-
-def split_indices(num_examples):
-    order = sorted(
-        range(num_examples),
-        key=lambda index: hashlib.blake2b(
-            f"{SPLIT_SEED}:{index}".encode("ascii"), digest_size=8
-        ).digest(),
-    )
-    midpoint = num_examples // 2
-    return np.array(sorted(order[:midpoint]), dtype=np.int64)
-
-
-def discover_methods(data):
-    methods = []
-    for key in data.files:
-        if not key.endswith("_pred"):
+def discover(registry):
+    found = {}
+    for spec in sorted(Path(registry).glob("*/estimator.json")):
+        name = spec.parent.name
+        if name.startswith(("_", ".")):
             continue
-        method_name = key[: -len("_pred")]
-        if f"{method_name}_conf" in data.files:
-            methods.append(method_name)
-    return sorted(methods)
+        if name in core.BUILTIN_METHODS:
+            print(f"[evaluate] ignoring {spec}: '{name}' is an evaluator-owned baseline", flush=True)
+            continue
+        found[name] = spec
+    return found
 
 
-def summarize_method(labels, pred, conf, batch_size):
-    if labels.shape[0] != pred.shape[0] or labels.shape[0] != conf.shape[0]:
-        raise ValueError("labels, predictions, and confidences must have matching lengths")
-    if np.any(~np.isfinite(conf)) or np.any((conf < 0.0) | (conf > 1.0)):
-        raise ValueError("confidence arrays must contain finite values in [0, 1]")
-    correct = pred == labels
-    return {
-        "ece_percent": cumulative_expected_calibration_error(correct, conf, batch_size=batch_size),
-        "aggregate_ece_percent": expected_calibration_error(correct, conf),
-        "accuracy_percent": float(correct.mean() * 100.0),
-        "balanced_accuracy_percent": balanced_accuracy(labels, pred),
-        "brier_score_percent": brier_score(correct, conf),
-        "correctness_auroc_percent": correctness_auroc(correct, conf),
-    }
-
-
-def evaluate_predictions(input_path):
-    data = np.load(input_path, allow_pickle=True)
-    labels = data["labels"]
-    indices = split_indices(len(labels))
-    methods = discover_methods(data)
-    metadata = data["metadata"].item() if "metadata" in data else {}
-    batch_size = int(metadata.get("batch_size", 128))
-    results = {}
-    for method_name in methods:
-        results[method_name] = summarize_method(
-            labels[indices],
-            data[f"{method_name}_pred"][indices],
-            data[f"{method_name}_conf"][indices],
-            batch_size,
-        )
-    experiment_name = metadata.get("experiment", "cifar10c_gaussian_tent")
-    return experiment_name, {
-        "_meta": {
-            "slice": SLICE_NAME,
-            "split_seed": SPLIT_SEED,
-            "num_examples": int(len(indices)),
-            "source_artifact": str(input_path),
-        },
-        "results": results,
-    }
-
-
-def evaluate_prediction_files(input_paths, output_path):
-    scores = {
-        "_meta": {"slice": SLICE_NAME, "split_seed": SPLIT_SEED},
-        "experiments": {},
-    }
-    for input_path in input_paths:
-        experiment_name, experiment_scores = evaluate_predictions(input_path)
-        scores["experiments"][experiment_name] = experiment_scores
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    with open(output_path, "w") as handle:
-        json.dump(scores, handle, indent=2)
-    return scores
+def run_worker(extra, log_path, timeout):
+    cmd = [sys.executable, "-m", "eval.train.worker"] + extra
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.getcwd() + os.pathsep + env.get("PYTHONPATH", "")
+    env.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    t0 = time.time()
+    with open(log_path, "w") as log:
+        try:
+            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, env=env).returncode
+        except subprocess.TimeoutExpired:
+            rc = "timeout"
+    return rc, time.time() - t0
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--input",
-        nargs="+",
-        required=True,
-        help="One or more prediction artifacts produced by a method run.",
-    )
-    parser.add_argument("--output", default="scoring/scores_train.json")
-    args = parser.parse_args()
-    scores = evaluate_prediction_files(args.input, args.output)
-    print(json.dumps(scores, indent=2))
+    p = argparse.ArgumentParser()
+    p.add_argument("--output", default="scoring/scores_train.json")
+    p.add_argument("--registry", default="outputs")
+    p.add_argument("--methods", default="", help="comma-separated subset of registered methods")
+    p.add_argument("--streams", default="", help="comma-separated subset of stream ids")
+    p.add_argument("--raw-dir", default="outputs/_train_raw")
+    p.add_argument("--log-dir", default="outputs/_train_logs")
+    p.add_argument("--timeout", type=float, default=7200.0)
+    args = p.parse_args()
+
+    stream_ids = [s for s in core.STREAMS if not args.streams or s in args.streams.split(",")]
+    methods = discover(args.registry)
+    if args.methods:
+        methods = {k: v for k, v in methods.items() if k in args.methods.split(",")}
+    log_dir = Path(args.log_dir)
+    log_dir.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="sicl_train_streams_"))
+    try:
+        labels = {}
+        for sid in stream_ids:
+            images, labels[sid], _ = core.build_stream(sid)
+            np.save(tmp / f"{sid}.npy", images)
+        stream_arg = ",".join(stream_ids)
+
+        rc, secs = run_worker(["--stream-dir", str(tmp), "--streams", stream_arg, "--builtins",
+                               "--out", str(tmp / "builtins.npz")], log_dir / "builtins.log", args.timeout)
+        if rc != 0:
+            raise RuntimeError(f"builtin worker failed ({rc}); see {log_dir / 'builtins.log'}")
+        raw = np.load(tmp / "builtins.npz")
+        preds = {sid: raw[f"pred__{sid}"] for sid in stream_ids}
+        confs, status, seconds = {}, {}, {"builtins": round(secs, 1)}
+        for name in core.BUILTIN_METHODS:
+            confs[name], reason = core.read_method_outputs(tmp / "builtins.npz", name, stream_ids, preds)
+            status[name] = "ok" if reason is None else f"failed: {reason}"
+
+        for name, spec in methods.items():
+            out = tmp / f"method_{name}.npz"
+            rc, secs = run_worker(["--stream-dir", str(tmp), "--streams", stream_arg, "--spec", str(spec),
+                                   "--name", name, "--out", str(out)], log_dir / f"{name}.log", args.timeout)
+            seconds[name] = round(secs, 1)
+            if rc != 0:
+                status[name] = f"failed: worker exit {rc} (see {log_dir / (name + '.log')})"
+                continue
+            confs[name], reason = core.read_method_outputs(out, name, stream_ids, preds)
+            status[name] = "ok" if reason is None else f"failed: {reason}"
+            print(f"[evaluate] {name}: {status[name]} ({secs:.0f}s)", flush=True)
+        for name in core.REQUIRED_METHODS:
+            status.setdefault(name, "missing: no outputs/%s/estimator.json" % name)
+
+        experiments = core.score(stream_ids, labels, preds, confs, status)
+
+        raw_dir = Path(args.raw_dir)
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        for name in status:
+            if status[name] != "ok":
+                continue
+            payload = {}
+            for sid in stream_ids:
+                payload[f"conf__{sid}"] = confs[name][sid]
+                payload[f"pred__{sid}"] = preds[sid]
+                payload[f"label__{sid}"] = labels[sid]
+            np.savez_compressed(raw_dir / f"{name}.npz", **payload)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    scores = {
+        "_meta": {
+            "slice": "train",
+            "status": status,
+            "worker_seconds": seconds,
+            "note": "Visible streams (7 corruption types + 2 dynamic mixes over them). "
+                    "Failed or missing methods carry the worst value of every metric.",
+        },
+        "experiments": experiments,
+    }
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = Path(str(args.output) + ".tmp")
+    tmp_out.write_text(json.dumps(scores, indent=2))
+    os.replace(tmp_out, args.output)
+    for exp, block in experiments.items():
+        print(f"== {exp} (accuracy {block['_meta']['accuracy_percent']:.2f}%)")
+        for name, vals in block["results"].items():
+            print(f"   {name:<28}" + "  ".join(f"{m}={v:.3f}" for m, v in vals.items()))
+    print(json.dumps(status, indent=1))
 
 
 if __name__ == "__main__":

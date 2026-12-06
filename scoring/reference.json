@@ -1,107 +1,102 @@
 {
+  "_note": "Gym setup: CIFAR ResNet-18 source model (the paper's lightweight backbone, appendix D) trained 200 epochs with the paper's recipe; official TENT (Adam, lr 1e-3, batch 128) as the fixed online adaptation; CIFAR-10-C severity 5; 10,000-image streams; cumulative online ECE with 15 bins (paper appendix C.1). All methods share the adapted model's predictions (as in the paper, where one accuracy row is shared by all calibration methods), so accuracy is reported in each experiment's _meta, not scored. The ranked reference is the gym's own measurement (scoring/scores_test.json, key sicl). `results` hold the paper's ResNet-50/TENT numbers for the closest setting; they are not on the gym's backbone, so they are context, not targets. All other paper values, including those an earlier version of this gym used as results, are kept verbatim under _paper_results.",
   "experiments": {
-    "cifar10c_gaussian_tent": {
-      "description": "CIFAR-10-C Gaussian noise severity 5 under benign TENT adaptation; values are from Supplementary Table 3 for TENT on CIFAR-10-C Gaussian noise.",
+    "cifar10c_benign_tent": {
+      "description": "Benign (i.i.d.) streams, one corruption type per stream, under TENT. Score = mean over streams. Visible slice: 7 corruption types including Gaussian noise (the paper's hyperparameter-search corruption); hidden test: the other 8 types (shot, impulse, motion, zoom, frost, fog, contrast, pixelate). results = paper Table 3 (CIFAR-10-C, ResNet-50, TENT) averaged over those 8 held-out types.",
       "weight": 0.5,
       "primary_metric": "ece_percent",
       "metrics": {
         "ece_percent": {
           "higher_is_better": false,
           "coefficient": -1.0,
-          "description": "Cumulative expected calibration error over online TTA prefixes, scaled to percent."
-        },
-        "aggregate_ece_percent": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Whole-stream expected calibration error, retained as a secondary diagnostic."
-        },
-        "accuracy_percent": {
-          "higher_is_better": true,
-          "coefficient": 0.4,
-          "description": "Top-1 classification accuracy, scaled to percent, to ensure calibration is not improved by degrading recognition."
-        },
-        "balanced_accuracy_percent": {
-          "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Mean per-class accuracy, scaled to percent, to catch methods that preserve aggregate accuracy by collapsing weaker classes."
+          "description": "Cumulative online expected calibration error (15 bins, one prefix per 128-sample batch, averaged over prefixes), percent; the paper's metric."
         },
         "brier_score_percent": {
           "higher_is_better": false,
           "coefficient": -0.3,
-          "description": "Mean squared error between predicted correctness confidence and actual correctness, scaled to percent, to catch poorly calibrated confidence values beyond ECE binning."
+          "description": "Mean squared error between confidence and correctness (x100); a proper score that rewards calibrated and informative confidence together."
         },
         "correctness_auroc_percent": {
           "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Area under the ROC curve for using confidence to rank correct predictions above incorrect predictions, scaled to percent."
+          "coefficient": 0.3,
+          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim)."
         }
       },
       "results": {
+        "sicl": {
+          "type": "proposed",
+          "ece_percent": 3.355
+        },
         "mc_dropout": {
           "type": "baseline",
-          "ece_percent": 15.21,
-          "accuracy_percent": 77.1
+          "ece_percent": 10.71
+        },
+        "vanilla_ts": {
+          "type": "baseline",
+          "ece_percent": 17.17
         },
         "msp": {
           "type": "baseline"
-        },
-        "sicl": {
-          "type": "proposed",
-          "ece_percent": 4.78,
-          "accuracy_percent": 77.1
         }
+      },
+      "_paper_results": {
+        "source": "Supplementary Table 3, CIFAR-10-C severity 5, ResNet-50, TENT (ECE %)",
+        "corruptions": ["gaussian_noise", "shot_noise", "impulse_noise", "defocus_blur", "glass_blur", "motion_blur", "zoom_blur", "snow", "frost", "fog", "brightness", "contrast", "elastic_transform", "pixelate", "jpeg_compression"],
+        "sicl_per_corruption": [4.78, 5.23, 7.55, 1.20, 3.01, 1.52, 1.51, 1.30, 1.41, 2.17, 0.98, 4.40, 3.52, 3.05, 1.69],
+        "mc_dropout_per_corruption": [15.21, 14.45, 19.86, 7.55, 22.62, 7.84, 6.50, 10.50, 11.18, 7.24, 5.26, 8.36, 13.61, 10.26, 16.44],
+        "vanilla_ts_per_corruption": [25.04, 23.44, 31.49, 12.11, 31.97, 12.80, 11.16, 16.52, 17.36, 12.25, 9.03, 11.90, 21.98, 16.99, 24.30],
+        "pseudocal_per_corruption": [8.78, 7.88, 12.62, 3.40, 14.66, 3.41, 3.61, 4.36, 4.74, 3.98, 3.97, 4.50, 6.27, 3.73, 8.58],
+        "transcal_per_corruption": [17.32, 18.64, 18.12, 21.62, 11.42, 15.73, 19.23, 6.90, 12.02, 12.58, 5.21, 34.55, 4.93, 15.03, 4.23],
+        "average_all_15": {"sicl": 2.89, "mc_dropout": 11.79, "vanilla_ts": 20.15, "pseudocal": 6.30, "transcal": 13.85},
+        "average_visible_7": {"sicl": 2.354, "mc_dropout": 13.03, "vanilla_ts": 20.14},
+        "average_heldout_8": {"sicl": 3.355, "mc_dropout": 10.71, "vanilla_ts": 17.17},
+        "gaussian_noise_only_previous_results": {"sicl": {"ece_percent": 4.78, "accuracy_percent": 77.1}, "mc_dropout": {"ece_percent": 15.21, "accuracy_percent": 77.1}},
+        "table2_benign_cifar10c_resnet50_tent": {"sicl": 6.4, "mc_dropout": 16.3, "vanilla_ts": 22.7, "pseudocal": 9.4, "transcal": 56.7, "accuracy_percent": 77.1}
       }
     },
     "cifar10c_dynamic_tent": {
-      "description": "CIFAR-10-C dynamic stream under TENT adaptation; values are from Table 2 for Dynamic/CIFAR10-C/ResNet-50/TENT.",
+      "description": "Dynamic streams under TENT: corruption types arrive in temporally correlated blocks (Dirichlet mixture over types, block lengths 64-512), 10,000 images per stream. Score = mean over streams. Visible slice: 2 streams over the 7 visible types; hidden test: 3 streams over the 8 held-out types. results = paper Table 2 (Dynamic, CIFAR-10-C, ResNet-50, TENT).",
       "weight": 0.5,
       "primary_metric": "ece_percent",
       "metrics": {
         "ece_percent": {
           "higher_is_better": false,
           "coefficient": -1.0,
-          "description": "Cumulative expected calibration error over online TTA prefixes, scaled to percent."
-        },
-        "aggregate_ece_percent": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Whole-stream expected calibration error, retained as a secondary diagnostic."
-        },
-        "accuracy_percent": {
-          "higher_is_better": true,
-          "coefficient": 0.4,
-          "description": "Top-1 classification accuracy, scaled to percent, to ensure calibration is not improved by degrading recognition."
-        },
-        "balanced_accuracy_percent": {
-          "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Mean per-class accuracy, scaled to percent, to catch methods that preserve aggregate accuracy by collapsing weaker classes."
+          "description": "Cumulative online expected calibration error (15 bins, one prefix per 128-sample batch, averaged over prefixes), percent; the paper's metric."
         },
         "brier_score_percent": {
           "higher_is_better": false,
           "coefficient": -0.3,
-          "description": "Mean squared error between predicted correctness confidence and actual correctness, scaled to percent, to catch poorly calibrated confidence values beyond ECE binning."
+          "description": "Mean squared error between confidence and correctness (x100); a proper score that rewards calibrated and informative confidence together."
         },
         "correctness_auroc_percent": {
           "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Area under the ROC curve for using confidence to rank correct predictions above incorrect predictions, scaled to percent."
+          "coefficient": 0.3,
+          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim)."
         }
       },
       "results": {
+        "sicl": {
+          "type": "proposed",
+          "ece_percent": 5.9
+        },
         "mc_dropout": {
           "type": "baseline",
-          "ece_percent": 15.4,
-          "accuracy_percent": 77.2
+          "ece_percent": 15.4
+        },
+        "vanilla_ts": {
+          "type": "baseline",
+          "ece_percent": 12.9
         },
         "msp": {
           "type": "baseline"
-        },
-        "sicl": {
-          "type": "proposed",
-          "ece_percent": 5.9,
-          "accuracy_percent": 77.2
         }
+      },
+      "_paper_results": {
+        "source": "Table 2, Dynamic stream, CIFAR-10-C, ResNet-50, TENT (ECE %)",
+        "sicl": 5.9, "mc_dropout": 15.4, "vanilla_ts": 12.9, "pseudocal": 17.1, "transcal": 56.4,
+        "accuracy_percent": 77.2,
+        "previous_results": {"sicl": {"ece_percent": 5.9, "accuracy_percent": 77.2}, "mc_dropout": {"ece_percent": 15.4, "accuracy_percent": 77.2}}
       }
     }
   }

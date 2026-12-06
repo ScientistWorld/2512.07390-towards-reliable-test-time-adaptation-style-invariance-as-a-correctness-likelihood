@@ -234,3 +234,8 @@ tmp/
 protocol.md
 *.egg-info
 core.[0-9]*
+
+# The benchmark's fixed source classifier (~22 MB fp16) ships in git so every
+# clone scores against the same frozen backbone.
+!data/backbone/
+!data/backbone/resnet18_c10.pt
