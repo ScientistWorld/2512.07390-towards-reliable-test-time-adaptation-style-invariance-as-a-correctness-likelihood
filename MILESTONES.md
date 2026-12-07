@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-12-07] - core_claim_plus (final hardening)
+- Final gym: the hidden test runs confidence-estimator plugins itself, in a confined worker, on held-out streams. Visible and hidden streams use disjoint CIFAR-10-C image identities and corruption types. The evaluator owns the frozen ResNet-18, TENT (lr 5e-3), the predictions, the labels and the baselines (MSP, standard MC Dropout p = 0.3, Vanilla TS). Scoring is fail-closed.
+- Hidden-test reference (deterministic; two isolated runs identical): SICL ECE 4.92 / 7.04 (benign / dynamic). MC Dropout gets 22.82 / 29.25 and Vanilla TS 20.74 / 26.71, so the paper's ordering holds by about 15-20 pp.
+- Better variants (N = 40 over 3 seeds, N = 80, soft style likelihood) rank +1.65 to +2.32 above the reference; seed noise is at most 0.25. Weaker variants and every closed-form or label-lookup shortcut rank below it. See `HARDENING.md`.
+
 ### [2026-05-31 21:57] - core_claim_plus
 - Final verification CPU rescore completed successfully and `python validate.py --compare` passed.
 - Refreshed standard, train, and test score files now include cumulative online ECE plus aggregate ECE diagnostics.

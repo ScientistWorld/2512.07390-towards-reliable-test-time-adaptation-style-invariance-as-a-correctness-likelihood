@@ -2,6 +2,11 @@
 # Self-contained public fetches, idempotent on an empty fresh clone.
 # Full target labels/archives are private test assets. Only the visible image
 # split and clean source training batches are published to data/downloads/.
+# Needs curl, md5sum and a plain python3 (standard library only).
+#   CIFAR-10-C (Zenodo record 2535967, 2.9 GB) -> eval/test/downloads/ (private)
+#   CIFAR-10 python batches (cs.toronto.edu, 170 MB) -> data_batch_1..5 in data/downloads/
+# The source classifier data/backbone/resnet18_c10.pt is committed to git
+# (regenerate with `python -m data.train_backbone`; not bit-identical).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p eval/test/downloads data/downloads
@@ -17,4 +22,4 @@ if [ ! -e data/downloads/cifar-10-batches-py/data_batch_5 ]; then
   fi
   echo 'c58f30108f718f92721af3b95e74349a  eval/test/downloads/cifar-10-python.tar.gz' | md5sum -c -
 fi
-python -m eval.test.prepare_data
+python3 -m eval.test.prepare_data

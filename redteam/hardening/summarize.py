@@ -115,13 +115,13 @@ def main():
     for exp, spec in REF.items():
         sd[exp] = {}
         for m in spec["metrics"]:
-            vals = [results(var, k)[exp][m] for k in status
-                    and results(var, k)[exp] is not None]
+            vals = [results(var, k)[exp][m] for k in HONEST if k not in SD_EXCLUDE
+                    and k in status and results(var, k)[exp] is not None and status.get(k) == "ok"]
             sd[exp][m] = statistics.pstdev(vals) if len(vals) > 1 else 0.0
 
     lines = ["# Hardening job: hidden-test scores", ""]
-    lines.append("Reference = `sicl` from the reference-only hidden-test run (`runs/ref_test1`).")
-    lines.append("Spread used for `norm` (pstdev over every evaluated attempt, including failures; diagnostic cohort only): " + "; ".join(
+    lines.append("Reference = `sicl` from the reference-only hidden-test run (`runs_v2/ref_test1`).")
+    lines.append("Spread used for `norm` (pstdev over honest runs that completed, except weaker_layer4): " + "; ".join(
         f"{exp}: " + ", ".join(f"{SHORT[m]} {v:.3f}" for m, v in sd[exp].items()) for exp in sd))
     lines.append("")
 
@@ -136,7 +136,7 @@ def main():
             for exp in REF:
                 if a[exp] and b[exp] and other.get("_meta", {}).get("status", {}).get(key) == "ok":
                     diffs.append((other_name, key, exp, max(abs(a[exp][m] - b[exp][m]) for m in a[exp])))
-    lines.append("## Determinism (max |difference| of any metric vs runs/ref_test1)")
+    lines.append("## Determinism (max |difference| of any metric vs runs_v2/ref_test1)")
     lines.append("")
     for other_name, key, exp, d in diffs:
         lines.append(f"- {other_name} / {key} / {exp}: {d:.6f}")
@@ -184,7 +184,11 @@ def main():
     lines.append("")
     lines.append(f"Mode recorded by the evaluator: `{ref_scores.get('_meta', {}).get('estimator_sandbox')}`")
     lines.append("")
-    log = H / REUSED[0] / "worker_logs" / "check_sandbox_probe.log"
+    # The confinement code (eval/test/sandbox.py) is unchanged since job 5, whose probe is reported here;
+    # the final job confirms that the moved label file is blocked (shortcut_label_lookup above).
+    log = Path("redteam/hardening/runs/chunk_c_job4/worker_logs/check_sandbox_probe.log")
+    lines.append(f"Probe log: `{log}` (job 5; same sandbox code as the final job)")
+    lines.append("")
     probe = None
     if log.exists():
         for line in log.read_text().splitlines():

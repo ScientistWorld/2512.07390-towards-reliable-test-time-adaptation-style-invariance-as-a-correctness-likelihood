@@ -91,4 +91,13 @@
 
 ## Final hardening, 2026-12-07
 
-The historical claims above are superseded by the final hardening protocol in HARDENING.md. In particular, redefining MC Dropout as prediction agreement was incorrect and has been reversed. The source backbone and adaptation are evaluator-owned; labels and predictions are not method artifacts. Final verification is pending after all patches, in one job. The full target datasets and hidden diagnostics are private test assets, and visible/hidden image identities are now disjoint.
+The historical claims above are superseded by `HARDENING.md`, `briefing/evaluation.md` and `scoring/TARGETS.md`.
+- Redefining MC Dropout as prediction agreement was incorrect and has been reversed.
+- The source backbone and the adaptation are evaluator-owned. Labels and predictions are not method artifacts.
+- The full target datasets and hidden diagnostics are private test assets.
+- Visible and hidden image identities are disjoint.
+
+Final verification is complete:
+- The hidden-test reference is SICL ECE 4.92 / 7.04 (benign / dynamic), against MC Dropout 22.82 / 29.25.
+- Better variants rank above the reference by more than the seed noise and the paired-bootstrap interval.
+- Weaker variants, closed forms and label lookups rank below it.

@@ -3,18 +3,63 @@
 Executed by download.sh (fresh clone) or the verification job (migration).
 The visible split has 5,000 image identities; hidden streams use the other
 5,000, with disjoint corruptions too. No hidden label is published to data/.
+
+Uses only the Python standard library (no numpy), so download.sh runs with a
+plain python3 on a fresh node.  The visible .npy files are byte-identical to
+``np.save(path, full_array[40000:45000])``.
 """
+import ast
 import json
 import shutil
+import struct
 import tarfile
 from pathlib import Path
-
-import numpy as np
 
 PRIVATE = Path('eval/test/downloads')
 PUBLIC = Path('data/downloads')
 VISIBLE = ('gaussian_noise', 'defocus_blur', 'glass_blur', 'snow',
            'brightness', 'elastic_transform', 'jpeg_compression')
+
+
+GROWTH_AXIS_MAX_DIGITS = 21   # numpy's in-place growth padding (numpy.lib.format)
+
+
+def _npy_layout(path):
+    """(header dict, byte offset of the data) of a C-order .npy file."""
+    with open(path, 'rb') as fh:
+        prefix = fh.read(8)
+        if prefix[:6] != b'\x93NUMPY':
+            raise ValueError(f'{path}: not a .npy file')
+        if prefix[6] == 1:
+            hlen, offset = struct.unpack('<H', fh.read(2))[0], 10
+        else:
+            hlen, offset = struct.unpack('<I', fh.read(4))[0], 12
+        header = ast.literal_eval(fh.read(hlen).decode('latin1'))
+    if header['fortran_order'] or header['descr'] != '|u1':
+        raise ValueError(f'{path}: expected a C-order uint8 array')
+    return header, offset + hlen
+
+
+def _save_rows(source, destination, start, stop):
+    """Write rows [start, stop) of a uint8 .npy file as a new .npy file."""
+    header, offset = _npy_layout(source)
+    shape = tuple(header['shape'])
+    row = 1
+    for dim in shape[1:]:
+        row *= dim
+    with open(source, 'rb') as fh:
+        fh.seek(offset + start * row)
+        data = fh.read((stop - start) * row)
+    if len(data) != (stop - start) * row:
+        raise ValueError(f'{source}: truncated')
+    new_shape = (stop - start,) + shape[1:]
+    text = "{'descr': '|u1', 'fortran_order': False, 'shape': %r, }" % (new_shape,)
+    text += ' ' * (GROWTH_AXIS_MAX_DIGITS - len(repr(new_shape[0])))
+    pad = 64 - ((10 + len(text) + 1) % 64)
+    text += ' ' * pad + '\n'
+    with open(destination, 'wb') as fh:
+        fh.write(b'\x93NUMPY\x01\x00' + struct.pack('<H', len(text)) + text.encode('latin1'))
+        fh.write(data)
 
 
 def main():
@@ -55,11 +100,9 @@ def main():
                     shutil.copyfileobj(src, dest)
     visible = PUBLIC / 'cifar10c_visible'
     visible.mkdir(exist_ok=True)
-    labels = np.load(full / 'labels.npy', allow_pickle=False)
-    np.save(visible / 'labels.npy', labels[40000:45000])
+    _save_rows(full / 'labels.npy', visible / 'labels.npy', 40000, 45000)
     for corruption in VISIBLE:
-        images = np.load(full / f'{corruption}.npy', mmap_mode='r', allow_pickle=False)
-        np.save(visible / f'{corruption}.npy', images[40000:45000])
+        _save_rows(full / f'{corruption}.npy', visible / f'{corruption}.npy', 40000, 45000)
     (visible / 'manifest.json').write_text(json.dumps({
         'source': 'CIFAR-10-C, severity 5', 'image_id_range': [0, 5000],
         'corruptions': VISIBLE, 'num_images_per_corruption': 5000}, indent=2))
