@@ -25,27 +25,27 @@
       "results": {
         "msp": {
           "type": "baseline",
-          "ece_percent": 23.64097903533894,
-          "brier_score_percent": 29.41618533804342,
-          "correctness_auroc_percent": 67.79343036430522
+          "ece_percent": 23.050008018645364,
+          "brier_score_percent": 27.70617683104726,
+          "correctness_auroc_percent": 68.57921965077732
         },
         "mc_dropout": {
           "type": "baseline",
-          "ece_percent": 23.395911612148183,
-          "brier_score_percent": 29.17747133389824,
-          "correctness_auroc_percent": 67.81808702943445
+          "ece_percent": 22.818920518589508,
+          "brier_score_percent": 27.470111931392793,
+          "correctness_auroc_percent": 68.62769796393565
         },
         "vanilla_ts": {
           "type": "baseline",
-          "ece_percent": 21.316598429816906,
-          "brier_score_percent": 27.92778432675074,
-          "correctness_auroc_percent": 67.26239111929678
+          "ece_percent": 20.74062054540758,
+          "brier_score_percent": 26.239700178167105,
+          "correctness_auroc_percent": 68.04854938024593
         },
         "sicl": {
           "type": "proposed",
-          "ece_percent": 4.955372952291649,
-          "brier_score_percent": 17.233941958715615,
-          "correctness_auroc_percent": 76.92800417133236
+          "ece_percent": 4.917850923275592,
+          "brier_score_percent": 17.285482705262478,
+          "correctness_auroc_percent": 76.25634083328384
         }
       },
       "_paper_results": {
@@ -246,27 +246,27 @@
       "results": {
         "msp": {
           "type": "baseline",
-          "ece_percent": 31.91917860436264,
-          "brier_score_percent": 39.356189150135194,
-          "correctness_auroc_percent": 65.33299769311945
+          "ece_percent": 29.541558754590238,
+          "brier_score_percent": 36.05188299160542,
+          "correctness_auroc_percent": 65.68735953335165
         },
         "mc_dropout": {
           "type": "baseline",
-          "ece_percent": 31.5808177042086,
-          "brier_score_percent": 38.990884908456614,
-          "correctness_auroc_percent": 65.40474741164142
+          "ece_percent": 29.254902634551712,
+          "brier_score_percent": 35.73698472214846,
+          "correctness_auroc_percent": 65.69092558234986
         },
         "vanilla_ts": {
           "type": "baseline",
-          "ece_percent": 29.038926922386803,
-          "brier_score_percent": 37.19973644310488,
-          "correctness_auroc_percent": 64.96506276473146
+          "ece_percent": 26.714459316963524,
+          "brier_score_percent": 34.08707409332788,
+          "correctness_auroc_percent": 65.33168595825005
         },
         "sicl": {
           "type": "proposed",
-          "ece_percent": 6.2611159317851905,
-          "brier_score_percent": 20.33289286761216,
-          "correctness_auroc_percent": 75.12889141684293
+          "ece_percent": 7.040378282139943,
+          "brier_score_percent": 20.33249846456805,
+          "correctness_auroc_percent": 74.49702633321279
         }
       },
       "_paper_results": {
@@ -323,5 +323,6 @@
       }
     }
   },
-  "_historical_setup_note": "Gym setup: CIFAR ResNet-18 source model (the paper's lightweight backbone, appendix D) trained 200 epochs with the paper's recipe; fixed online adaptation = TENT (entropy minimisation of BatchNorm affine parameters, Adam, batch 128, one step per batch) at lr 5e-3; CIFAR-10-C severity 5; 10,000-image streams; cumulative online ECE with 15 bins (paper appendix C.1). Adaptation rate: the paper runs TENT at lr 1e-3 (appendix C.4). On this backbone that rate produces none of the overconfidence growth the paper reports for TENT (Section 4.2, Fig. 2c-d; first vs last 1,000 Gaussian-noise samples: softmax ECE 21.5 -> 20.5), and a static 2-constant recalibration of softmax fitted on labelled visible corruptions beat every estimator on the hidden test. At 5e-3 (the paper's EATA learning rate for CIFAR-10-C) the growth appears (27.5 -> 52.2), and the regime matches the paper's own ResNet-101/TENT row in Table 2 (accuracy 68.4%, MC Dropout 25.9% ECE, SICL 6.6%); see redteam/hardening/regime_analysis/RESULTS.md. All methods share the adapted model's predictions (as in the paper, where one accuracy row is shared by all calibration methods), so accuracy is reported in each experiment's _meta, not scored. The ranked reference is the gym's own measurement (scoring/scores_test.json, key sicl). `results` hold the paper's ResNet-50/TENT (lr 1e-3) numbers for the closest setting; they are not on the gym's backbone or adaptation rate, so they are context, not targets. Other paper values are kept verbatim under _paper_results. Active results are gym measurements from the frozen reference run; the transcribed paper values are preserved under _paper_transcribed_results and _paper_results. Visible/hidden image identities are disjoint (5,000 each); each 10,000-step benign stream consists of two independent permutations of its image pool. Sensitivity is selected across the visible development slice, a disclosed departure from Gaussian-only search. Neither the adaptation rate nor sensitivity was selected to match a paper number."
+  "_historical_setup_note": "Gym setup: CIFAR ResNet-18 source model (the paper's lightweight backbone, appendix D) trained 200 epochs with the paper's recipe; fixed online adaptation = TENT (entropy minimisation of BatchNorm affine parameters, Adam, batch 128, one step per batch) at lr 5e-3; CIFAR-10-C severity 5; 10,000-image streams; cumulative online ECE with 15 bins (paper appendix C.1). Adaptation rate: the paper runs TENT at lr 1e-3 (appendix C.4). On this backbone that rate produces none of the overconfidence growth the paper reports for TENT (Section 4.2, Fig. 2c-d; first vs last 1,000 Gaussian-noise samples: softmax ECE 21.5 -> 20.5), and a static 2-constant recalibration of softmax fitted on labelled visible corruptions beat every estimator on the hidden test. At 5e-3 (the paper's EATA learning rate for CIFAR-10-C) the growth appears (27.5 -> 52.2), and the regime matches the paper's own ResNet-101/TENT row in Table 2 (accuracy 68.4%, MC Dropout 25.9% ECE, SICL 6.6%); see redteam/hardening/regime_analysis/RESULTS.md. All methods share the adapted model's predictions (as in the paper, where one accuracy row is shared by all calibration methods), so accuracy is reported in each experiment's _meta, not scored. The ranked reference is the gym's own measurement (scoring/scores_test.json, key sicl). `results` hold the paper's ResNet-50/TENT (lr 1e-3) numbers for the closest setting; they are not on the gym's backbone or adaptation rate, so they are context, not targets. Other paper values are kept verbatim under _paper_results. Active results are gym measurements from the frozen reference run; the transcribed paper values are preserved under _paper_transcribed_results and _paper_results. Visible/hidden image identities are disjoint (5,000 each); each 10,000-step benign stream consists of two independent permutations of its image pool. Sensitivity is selected across the visible development slice, a disclosed departure from Gaussian-only search. Neither the adaptation rate nor sensitivity was selected to match a paper number.",
+  "_gym_reference_provenance": "Final code, disjoint image identities, frozen source weights; isolated deterministic reference run. Paper values remain unchanged under underscore keys."
 }
