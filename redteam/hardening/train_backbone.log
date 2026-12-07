@@ -1,0 +1,24 @@
+/home/user/data/train_backbone.py:100: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler = torch.cuda.amp.GradScaler(enabled=use_amp and amp_dtype == torch.float16)
+{"phase": "train_backbone", "epoch": 1, "train_loss": 2.2038908948262534, "val_acc": 0.368, "minutes": 0.2890328526496887}
+{"phase": "train_backbone", "epoch": 10, "train_loss": 0.5948186026043362, "val_acc": 0.763, "minutes": 0.7052995999654134}
+{"phase": "train_backbone", "epoch": 20, "train_loss": 0.43886720498402915, "val_acc": 0.8368, "minutes": 1.1654097278912863}
+{"phase": "train_backbone", "epoch": 30, "train_loss": 0.38048651732868616, "val_acc": 0.8138, "minutes": 1.6259633421897888}
+{"phase": "train_backbone", "epoch": 40, "train_loss": 0.3483245401647356, "val_acc": 0.8646, "minutes": 2.0871858954429627}
+{"phase": "train_backbone", "epoch": 50, "train_loss": 0.3166338860299852, "val_acc": 0.8468, "minutes": 2.547519048055013}
+{"phase": "train_backbone", "epoch": 60, "train_loss": 0.2958210011111365, "val_acc": 0.8564, "minutes": 3.0065954168637594}
+{"phase": "train_backbone", "epoch": 70, "train_loss": 0.27328546182314556, "val_acc": 0.8584, "minutes": 3.466620735327403}
+{"phase": "train_backbone", "epoch": 80, "train_loss": 0.24083512425157758, "val_acc": 0.884, "minutes": 3.9269426584243776}
+{"phase": "train_backbone", "epoch": 90, "train_loss": 0.2178292017168469, "val_acc": 0.868, "minutes": 4.385440099239349}
+{"phase": "train_backbone", "epoch": 100, "train_loss": 0.19479059078296027, "val_acc": 0.9018, "minutes": 4.845548164844513}
+{"phase": "train_backbone", "epoch": 110, "train_loss": 0.15769713395436605, "val_acc": 0.898, "minutes": 5.306604723135631}
+{"phase": "train_backbone", "epoch": 120, "train_loss": 0.13392530024846394, "val_acc": 0.9082, "minutes": 5.765387801329295}
+{"phase": "train_backbone", "epoch": 130, "train_loss": 0.10031218832333882, "val_acc": 0.908, "minutes": 6.225582341353099}
+{"phase": "train_backbone", "epoch": 140, "train_loss": 0.07445160132779015, "val_acc": 0.9226, "minutes": 6.686545324325562}
+{"phase": "train_backbone", "epoch": 150, "train_loss": 0.04389460448092884, "val_acc": 0.9324, "minutes": 7.146044218540192}
+{"phase": "train_backbone", "epoch": 160, "train_loss": 0.01757771479951011, "val_acc": 0.9426, "minutes": 7.605957957108815}
+{"phase": "train_backbone", "epoch": 170, "train_loss": 0.004937673038885825, "val_acc": 0.9454, "minutes": 8.0667573928833}
+{"phase": "train_backbone", "epoch": 180, "train_loss": 0.002004178115891086, "val_acc": 0.9496, "minutes": 8.528045252958934}
+{"phase": "train_backbone", "epoch": 190, "train_loss": 0.0018115090793826515, "val_acc": 0.9516, "minutes": 8.988319170475005}
+{"phase": "train_backbone", "epoch": 200, "train_loss": 0.0018200186304955018, "val_acc": 0.9518, "minutes": 9.447733652591705}
+{"phase": "train_backbone_done", "out": "data/backbone/resnet18_c10.pt", "source_val_acc": 0.9518, "clean_test_acc": 0.9486, "minutes": 9.490895346800487}

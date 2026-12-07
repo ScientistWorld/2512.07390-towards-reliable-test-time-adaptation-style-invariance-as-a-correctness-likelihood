@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends.
-action: pending
-gpus: 0
+action: submit
+gpus: 1
 test: false
 milestone: core_claim_plus
-notes: ""
+notes: "Hardening verification: train ResNet-18 source model (200 ep), register SICL via paper protocol, reference on visible + hidden test (x2), variants/shortcuts/fail-closed probes through hidden test, summarize, validate."
