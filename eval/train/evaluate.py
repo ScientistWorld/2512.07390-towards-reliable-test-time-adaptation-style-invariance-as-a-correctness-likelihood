@@ -76,7 +76,8 @@ def main():
         methods = {k: v for k, v in methods.items() if k in args.methods.split(",")}
     log_dir = Path(args.log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix="sicl_train_streams_"))
+    Path("tmp").mkdir(exist_ok=True)  # container /tmp is a small tmpfs
+    tmp = Path(tempfile.mkdtemp(prefix="sicl_train_streams_", dir="tmp")).resolve()
     try:
         labels = {}
         for sid in stream_ids:

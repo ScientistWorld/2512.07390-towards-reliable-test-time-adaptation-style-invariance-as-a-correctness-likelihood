@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-GRID = (1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0)
+GRID = (1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0)
 ENTRY = "method.sicl:SICLEstimator"
 
 

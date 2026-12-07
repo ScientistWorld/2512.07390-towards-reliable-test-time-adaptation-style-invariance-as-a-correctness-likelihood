@@ -22,6 +22,13 @@ def _msp(model, images, pred):
         return model(images).softmax(1).gather(1, pred[:, None]).squeeze(1)
 
 
+class MSPConf:
+    """Cheap stand-in method (softmax confidence) for mechanics checks."""
+
+    def __call__(self, model, images, pred):
+        return _msp(model, images, pred)
+
+
 class MSPSICLBlend:
     """Honest alternative: average of softmax confidence and SICL."""
 

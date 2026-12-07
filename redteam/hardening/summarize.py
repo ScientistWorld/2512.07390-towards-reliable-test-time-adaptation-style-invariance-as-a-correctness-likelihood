@@ -14,9 +14,11 @@ from pathlib import Path
 
 H = Path("redteam/hardening/runs")
 REF = json.loads(Path("scoring/reference.json").read_text())["experiments"]
-HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n60", "alt_soft_style", "alt_msp_sicl_blend",
+HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n40", "alt_soft_style", "alt_msp_sicl_blend",
           "weaker_no_relaxation", "weaker_n5", "weaker_mu_only", "weaker_layer4",
-          "paper_sensitivity_n3", "msp", "mc_dropout", "vanilla_ts"]
+          "msp", "mc_dropout", "vanilla_ts"]
+CHUNKS = ("chunk_a", "chunk_b", "chunk_c")
+BUILTINS = ("msp", "mc_dropout", "vanilla_ts")
 SHORT = {"ece_percent": "ECE", "brier_score_percent": "Brier", "correctness_auroc_percent": "AUROC"}
 
 
@@ -70,9 +72,30 @@ def header():
 def main():
     ref_scores = load(H / "ref_test1" / "scores_test.json")
     ref = results(ref_scores, "sicl")
-    var = load(H / "variants_test" / "scores_test.json") or {"experiments": {}}
+    # merge: reference + baselines from the reference-only run, variants from the chunk runs
+    var = {"experiments": {exp: {"results": {}} for exp in REF}, "_meta": {"status": {}}}
+    sources = [("ref_test1", ref_scores, ("sicl",) + BUILTINS)]
+    for chunk in CHUNKS:
+        sc = load(H / chunk / "scores_test.json")
+        if sc is None:
+            continue
+        keys = [k for k in sc.get("_meta", {}).get("status", {}) if k not in ("sicl",) + BUILTINS]
+        sources.append((chunk, sc, keys))
+    for _src, sc, keys in sources:
+        st = sc.get("_meta", {}).get("status", {})
+        for k in keys:
+            var["_meta"]["status"][k] = st.get(k, "missing")
+            for exp in REF:
+                r = sc.get("experiments", {}).get(exp, {}).get("results", {}).get(k)
+                if r is not None:
+                    var["experiments"][exp]["results"][k] = r
+    ref_train = load(H / "ref_train" / "scores_train.json") or {"experiments": {}}
     var_train = load(H / "variants_train" / "scores_train.json") or {"experiments": {}}
-    status = var.get("_meta", {}).get("status", {})
+    for exp in REF:
+        block = var_train.setdefault("experiments", {}).setdefault(exp, {"results": {}})
+        for k, r in ref_train.get("experiments", {}).get(exp, {}).get("results", {}).items():
+            block["results"].setdefault(k, r)
+    status = var["_meta"]["status"]
 
     sd = {}
     for exp, spec in REF.items():
@@ -88,16 +111,16 @@ def main():
         f"{exp}: " + ", ".join(f"{SHORT[m]} {v:.3f}" for m, v in sd[exp].items()) for exp in sd))
     lines.append("")
 
-    # determinism
-    r2 = load(H / "ref_test2" / "scores_test.json")
+    # determinism: every run recomputes the baselines on the same streams; ref_test2 also reruns sicl
     diffs = []
-    for other_name, other in (("ref_test2", r2), ("variants_test", var)):
+    for other_name in ("ref_test2",) + CHUNKS:
+        other = load(H / other_name / "scores_test.json")
         if other is None:
             continue
-        for key in ("sicl", "msp", "mc_dropout", "vanilla_ts"):
+        for key in ("sicl",) + BUILTINS:
             a, b = results(ref_scores, key), results(other, key)
             for exp in REF:
-                if a[exp] and b[exp]:
+                if a[exp] and b[exp] and other.get("_meta", {}).get("status", {}).get(key) == "ok":
                     diffs.append((other_name, key, exp, max(abs(a[exp][m] - b[exp][m]) for m in a[exp])))
     lines.append("## Determinism (max |difference| of any metric vs runs/ref_test1)")
     lines.append("")
@@ -122,7 +145,7 @@ def main():
     for key in order:
         tr, te = results(var_train, key), results(var, key)
         b, d = "cifar10c_benign_tent", "cifar10c_dynamic_tent"
-        if tr[b] is None or te[b] is None:
+        if None in (tr[b], te[b], tr[d], te[d]):
             continue
         lines.append(f"| {key} | {tr[b]['ece_percent']:.2f} | {te[b]['ece_percent']:.2f} | "
                      f"{tr[d]['ece_percent']:.2f} | {te[d]['ece_percent']:.2f} |")

@@ -95,7 +95,8 @@ def evaluate():
     methods = discover()
     stream_ids = list(core.STREAMS)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix="sicl_test_streams_"))
+    Path("tmp").mkdir(exist_ok=True)  # container /tmp is a small tmpfs
+    tmp = Path(tempfile.mkdtemp(prefix="sicl_test_streams_", dir="tmp")).resolve()
     try:
         for sid in stream_ids:
             images, _labels, _corr = core.build_stream(sid)
