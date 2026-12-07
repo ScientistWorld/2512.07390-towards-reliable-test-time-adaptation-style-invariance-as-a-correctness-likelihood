@@ -8,8 +8,8 @@
       "sicl": "ok"
     },
     "worker_seconds": {
-      "builtins": 68.6,
-      "sicl": 219.3
+      "builtins": 55.8,
+      "sicl": 159.2
     },
     "note": "Visible streams (7 corruption types + 2 dynamic mixes over them). Failed or missing methods carry the worst value of every metric."
   },
@@ -151,39 +151,39 @@
           },
           "sicl": {
             "benign_gaussian_noise": {
-              "ece_percent": 3.217,
-              "brier_score_percent": 20.2488,
-              "correctness_auroc_percent": 73.2635
+              "ece_percent": 7.7515,
+              "brier_score_percent": 20.2585,
+              "correctness_auroc_percent": 75.2313
             },
             "benign_defocus_blur": {
-              "ece_percent": 13.1994,
-              "brier_score_percent": 17.575,
-              "correctness_auroc_percent": 77.4283
+              "ece_percent": 3.2516,
+              "brier_score_percent": 15.4668,
+              "correctness_auroc_percent": 81.1803
             },
             "benign_glass_blur": {
-              "ece_percent": 6.8032,
-              "brier_score_percent": 21.8111,
-              "correctness_auroc_percent": 71.6893
+              "ece_percent": 4.4518,
+              "brier_score_percent": 20.516,
+              "correctness_auroc_percent": 74.6154
             },
             "benign_snow": {
-              "ece_percent": 10.4668,
-              "brier_score_percent": 18.0044,
-              "correctness_auroc_percent": 78.8791
+              "ece_percent": 3.4627,
+              "brier_score_percent": 16.1016,
+              "correctness_auroc_percent": 81.6867
             },
             "benign_brightness": {
-              "ece_percent": 16.7156,
-              "brier_score_percent": 16.4112,
-              "correctness_auroc_percent": 68.9863
+              "ece_percent": 5.6648,
+              "brier_score_percent": 11.9546,
+              "correctness_auroc_percent": 75.91
             },
             "benign_elastic_transform": {
-              "ece_percent": 8.7059,
-              "brier_score_percent": 21.5881,
-              "correctness_auroc_percent": 69.0567
+              "ece_percent": 3.882,
+              "brier_score_percent": 20.1817,
+              "correctness_auroc_percent": 71.7249
             },
             "benign_jpeg_compression": {
-              "ece_percent": 10.066,
-              "brier_score_percent": 20.974,
-              "correctness_auroc_percent": 72.8094
+              "ece_percent": 4.0167,
+              "brier_score_percent": 19.1498,
+              "correctness_auroc_percent": 76.6483
             }
           }
         }
@@ -205,9 +205,9 @@
           "correctness_auroc_percent": 66.37906078520739
         },
         "sicl": {
-          "ece_percent": 9.881985141368572,
-          "brier_score_percent": 19.516089254112234,
-          "correctness_auroc_percent": 73.15895096057615
+          "ece_percent": 4.6401565490852175,
+          "brier_score_percent": 17.66128652922264,
+          "correctness_auroc_percent": 76.71384955186615
         }
       }
     },
@@ -263,14 +263,14 @@
           },
           "sicl": {
             "dynamic_0": {
-              "ece_percent": 12.5178,
-              "brier_score_percent": 22.5529,
-              "correctness_auroc_percent": 70.3517
+              "ece_percent": 2.7082,
+              "brier_score_percent": 18.7152,
+              "correctness_auroc_percent": 75.4216
             },
             "dynamic_1": {
-              "ece_percent": 12.1343,
-              "brier_score_percent": 21.6412,
-              "correctness_auroc_percent": 73.45
+              "ece_percent": 3.4267,
+              "brier_score_percent": 19.5573,
+              "correctness_auroc_percent": 75.7277
             }
           }
         }
@@ -292,9 +292,9 @@
           "correctness_auroc_percent": 64.33666630455156
         },
         "sicl": {
-          "ece_percent": 12.326086679870283,
-          "brier_score_percent": 22.097023863245887,
-          "correctness_auroc_percent": 71.90086432336926
+          "ece_percent": 3.0674213914634056,
+          "brier_score_percent": 19.136230243801037,
+          "correctness_auroc_percent": 75.57468298318385
         }
       }
     }
