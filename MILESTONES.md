@@ -42,7 +42,3 @@
 
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.
-
-## Final hardening audit, 2026-12-07
-
-The historical entries describe superseded evaluators and should not be used as evidence for the final gym. The new combined verification is pending. It uses standard mean-softmax MC Dropout, a frozen source classifier, evaluator-owned adaptation and labels, disjoint visible/hidden image identities, all-worst failure entries, and paired uncertainty checks. See HARDENING.md for the final method/settings deviations and, after the job, measured results.
