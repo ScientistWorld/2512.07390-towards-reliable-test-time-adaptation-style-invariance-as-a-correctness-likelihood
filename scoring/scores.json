@@ -8,8 +8,8 @@
       "sicl": "ok"
     },
     "worker_seconds": {
-      "builtins": 57.4,
-      "sicl": 160.4
+      "builtins": 68.6,
+      "sicl": 219.3
     },
     "note": "Visible streams (7 corruption types + 2 dynamic mixes over them). Failed or missing methods carry the worst value of every metric."
   },
@@ -27,187 +27,187 @@
         ],
         "stream_length": 10000,
         "batch_size": 128,
-        "accuracy_percent": 80.9557142857143,
+        "accuracy_percent": 66.29714285714286,
         "per_stream_accuracy_percent": {
-          "benign_gaussian_noise": 75.61,
-          "benign_defocus_blur": 88.33,
-          "benign_glass_blur": 69.39,
-          "benign_snow": 84.58,
-          "benign_brightness": 91.56,
-          "benign_elastic_transform": 79.63,
-          "benign_jpeg_compression": 77.59
+          "benign_gaussian_noise": 60.45,
+          "benign_defocus_blur": 70.66,
+          "benign_glass_blur": 54.87,
+          "benign_snow": 67.58999999999999,
+          "benign_brightness": 84.36,
+          "benign_elastic_transform": 64.42,
+          "benign_jpeg_compression": 61.73
         },
         "per_stream": {
           "msp": {
             "benign_gaussian_noise": {
-              "ece_percent": 19.6654,
-              "brier_score_percent": 19.2549,
-              "correctness_auroc_percent": 80.6759
+              "ece_percent": 31.2362,
+              "brier_score_percent": 36.1783,
+              "correctness_auroc_percent": 66.8285
             },
             "benign_defocus_blur": {
-              "ece_percent": 8.4821,
-              "brier_score_percent": 9.51,
-              "correctness_auroc_percent": 85.17
+              "ece_percent": 19.663,
+              "brier_score_percent": 27.5848,
+              "correctness_auroc_percent": 65.3379
             },
             "benign_glass_blur": {
-              "ece_percent": 23.704,
-              "brier_score_percent": 23.9377,
-              "correctness_auroc_percent": 78.238
+              "ece_percent": 34.0687,
+              "brier_score_percent": 41.2308,
+              "correctness_auroc_percent": 64.1027
             },
             "benign_snow": {
-              "ece_percent": 11.5341,
-              "brier_score_percent": 12.4546,
-              "correctness_auroc_percent": 83.3878
+              "ece_percent": 21.6261,
+              "brier_score_percent": 30.4345,
+              "correctness_auroc_percent": 61.0983
             },
             "benign_brightness": {
-              "ece_percent": 6.3387,
-              "brier_score_percent": 6.8055,
-              "correctness_auroc_percent": 88.8869
+              "ece_percent": 11.8776,
+              "brier_score_percent": 14.3859,
+              "correctness_auroc_percent": 78.1513
             },
             "benign_elastic_transform": {
-              "ece_percent": 15.3361,
-              "brier_score_percent": 16.1655,
-              "correctness_auroc_percent": 81.667
+              "ece_percent": 26.2492,
+              "brier_score_percent": 32.3746,
+              "correctness_auroc_percent": 69.0611
             },
             "benign_jpeg_compression": {
-              "ece_percent": 17.4036,
-              "brier_score_percent": 17.8853,
-              "correctness_auroc_percent": 80.5361
+              "ece_percent": 28.4472,
+              "brier_score_percent": 35.5046,
+              "correctness_auroc_percent": 63.3839
             }
           },
           "mc_dropout": {
             "benign_gaussian_noise": {
-              "ece_percent": 19.3206,
-              "brier_score_percent": 19.0587,
-              "correctness_auroc_percent": 80.6766
+              "ece_percent": 30.9171,
+              "brier_score_percent": 35.8429,
+              "correctness_auroc_percent": 66.9637
             },
             "benign_defocus_blur": {
-              "ece_percent": 8.3057,
-              "brier_score_percent": 9.4172,
-              "correctness_auroc_percent": 85.1586
+              "ece_percent": 19.4821,
+              "brier_score_percent": 27.386,
+              "correctness_auroc_percent": 65.334
             },
             "benign_glass_blur": {
-              "ece_percent": 23.3735,
-              "brier_score_percent": 23.6769,
-              "correctness_auroc_percent": 78.2043
+              "ece_percent": 33.6855,
+              "brier_score_percent": 40.8439,
+              "correctness_auroc_percent": 64.1013
             },
             "benign_snow": {
-              "ece_percent": 11.3478,
-              "brier_score_percent": 12.335,
-              "correctness_auroc_percent": 83.399
+              "ece_percent": 21.3448,
+              "brier_score_percent": 30.2225,
+              "correctness_auroc_percent": 60.9756
             },
             "benign_brightness": {
-              "ece_percent": 6.2072,
-              "brier_score_percent": 6.7387,
-              "correctness_auroc_percent": 88.8101
+              "ece_percent": 11.7059,
+              "brier_score_percent": 14.2534,
+              "correctness_auroc_percent": 78.2592
             },
             "benign_elastic_transform": {
-              "ece_percent": 15.0683,
-              "brier_score_percent": 16.0084,
-              "correctness_auroc_percent": 81.6571
+              "ece_percent": 25.9499,
+              "brier_score_percent": 32.0335,
+              "correctness_auroc_percent": 69.1903
             },
             "benign_jpeg_compression": {
-              "ece_percent": 17.0445,
-              "brier_score_percent": 17.7135,
-              "correctness_auroc_percent": 80.5224
+              "ece_percent": 28.1823,
+              "brier_score_percent": 35.2404,
+              "correctness_auroc_percent": 63.2677
             }
           },
           "vanilla_ts": {
             "benign_gaussian_noise": {
-              "ece_percent": 15.2613,
-              "brier_score_percent": 17.2073,
-              "correctness_auroc_percent": 80.5767
+              "ece_percent": 28.2859,
+              "brier_score_percent": 34.0621,
+              "correctness_auroc_percent": 66.4737
             },
             "benign_defocus_blur": {
-              "ece_percent": 5.9709,
-              "brier_score_percent": 8.6928,
-              "correctness_auroc_percent": 84.7392
+              "ece_percent": 17.7693,
+              "brier_score_percent": 26.3396,
+              "correctness_auroc_percent": 64.7111
             },
             "benign_glass_blur": {
-              "ece_percent": 18.8277,
-              "brier_score_percent": 21.3274,
-              "correctness_auroc_percent": 78.2321
+              "ece_percent": 30.7542,
+              "brier_score_percent": 38.8115,
+              "correctness_auroc_percent": 63.8358
             },
             "benign_snow": {
-              "ece_percent": 8.4197,
-              "brier_score_percent": 11.291,
-              "correctness_auroc_percent": 83.07
+              "ece_percent": 19.46,
+              "brier_score_percent": 29.1154,
+              "correctness_auroc_percent": 60.3862
             },
             "benign_brightness": {
-              "ece_percent": 4.2865,
-              "brier_score_percent": 6.1783,
-              "correctness_auroc_percent": 88.5328
+              "ece_percent": 10.2428,
+              "brier_score_percent": 13.5782,
+              "correctness_auroc_percent": 77.6033
             },
             "benign_elastic_transform": {
-              "ece_percent": 11.5101,
-              "brier_score_percent": 14.552,
-              "correctness_auroc_percent": 81.4842
+              "ece_percent": 23.436,
+              "brier_score_percent": 30.4254,
+              "correctness_auroc_percent": 68.6803
             },
             "benign_jpeg_compression": {
-              "ece_percent": 13.358,
-              "brier_score_percent": 16.0636,
-              "correctness_auroc_percent": 80.4232
+              "ece_percent": 25.7205,
+              "brier_score_percent": 33.7426,
+              "correctness_auroc_percent": 62.963
             }
           },
           "sicl": {
             "benign_gaussian_noise": {
-              "ece_percent": 3.0927,
-              "brier_score_percent": 14.8851,
-              "correctness_auroc_percent": 77.6102
+              "ece_percent": 3.217,
+              "brier_score_percent": 20.2488,
+              "correctness_auroc_percent": 73.2635
             },
             "benign_defocus_blur": {
-              "ece_percent": 9.238,
-              "brier_score_percent": 9.6776,
-              "correctness_auroc_percent": 79.8469
+              "ece_percent": 13.1994,
+              "brier_score_percent": 17.575,
+              "correctness_auroc_percent": 77.4283
             },
             "benign_glass_blur": {
-              "ece_percent": 2.7754,
-              "brier_score_percent": 18.0554,
-              "correctness_auroc_percent": 73.9442
+              "ece_percent": 6.8032,
+              "brier_score_percent": 21.8111,
+              "correctness_auroc_percent": 71.6893
             },
             "benign_snow": {
-              "ece_percent": 6.5322,
-              "brier_score_percent": 11.1065,
-              "correctness_auroc_percent": 79.5827
+              "ece_percent": 10.4668,
+              "brier_score_percent": 18.0044,
+              "correctness_auroc_percent": 78.8791
             },
             "benign_brightness": {
-              "ece_percent": 9.5822,
-              "brier_score_percent": 7.8508,
-              "correctness_auroc_percent": 79.9575
+              "ece_percent": 16.7156,
+              "brier_score_percent": 16.4112,
+              "correctness_auroc_percent": 68.9863
             },
             "benign_elastic_transform": {
-              "ece_percent": 5.2162,
-              "brier_score_percent": 13.6456,
-              "correctness_auroc_percent": 77.914
+              "ece_percent": 8.7059,
+              "brier_score_percent": 21.5881,
+              "correctness_auroc_percent": 69.0567
             },
             "benign_jpeg_compression": {
-              "ece_percent": 4.8524,
-              "brier_score_percent": 14.4132,
-              "correctness_auroc_percent": 77.7447
+              "ece_percent": 10.066,
+              "brier_score_percent": 20.974,
+              "correctness_auroc_percent": 72.8094
             }
           }
         }
       },
       "results": {
         "msp": {
-          "ece_percent": 14.637714338804841,
-          "brier_score_percent": 15.144796494087009,
-          "correctness_auroc_percent": 82.65167782978025
+          "ece_percent": 24.738281270502146,
+          "brier_score_percent": 31.09906872894181,
+          "correctness_auroc_percent": 66.85195260310107
         },
         "mc_dropout": {
-          "ece_percent": 14.381109831333735,
-          "brier_score_percent": 14.992639014414726,
-          "correctness_auroc_percent": 82.6325666341631
+          "ece_percent": 24.466791652241074,
+          "brier_score_percent": 30.831798236889803,
+          "correctness_auroc_percent": 66.8702569577669
         },
         "vanilla_ts": {
-          "ece_percent": 11.09060271775031,
-          "brier_score_percent": 13.616055520756897,
-          "correctness_auroc_percent": 82.43687990040142
+          "ece_percent": 22.238383459557163,
+          "brier_score_percent": 29.43926479787668,
+          "correctness_auroc_percent": 66.37906078520739
         },
         "sicl": {
-          "ece_percent": 5.8984326032634895,
-          "brier_score_percent": 12.804897845292924,
-          "correctness_auroc_percent": 78.08575065159314
+          "ece_percent": 9.881985141368572,
+          "brier_score_percent": 19.516089254112234,
+          "correctness_auroc_percent": 73.15895096057615
         }
       }
     },
@@ -219,82 +219,82 @@
         ],
         "stream_length": 10000,
         "batch_size": 128,
-        "accuracy_percent": 79.265,
+        "accuracy_percent": 63.105,
         "per_stream_accuracy_percent": {
-          "dynamic_0": 78.14,
-          "dynamic_1": 80.39
+          "dynamic_0": 65.88000000000001,
+          "dynamic_1": 60.33
         },
         "per_stream": {
           "msp": {
             "dynamic_0": {
-              "ece_percent": 16.4341,
-              "brier_score_percent": 17.118,
-              "correctness_auroc_percent": 82.3001
+              "ece_percent": 25.9883,
+              "brier_score_percent": 31.3568,
+              "correctness_auroc_percent": 66.6039
             },
             "dynamic_1": {
-              "ece_percent": 14.621,
-              "brier_score_percent": 15.4907,
-              "correctness_auroc_percent": 82.8951
+              "ece_percent": 28.9113,
+              "brier_score_percent": 36.9599,
+              "correctness_auroc_percent": 62.8163
             }
           },
           "mc_dropout": {
             "dynamic_0": {
-              "ece_percent": 16.1695,
-              "brier_score_percent": 16.9553,
-              "correctness_auroc_percent": 82.2452
+              "ece_percent": 25.6948,
+              "brier_score_percent": 31.0685,
+              "correctness_auroc_percent": 66.6741
             },
             "dynamic_1": {
-              "ece_percent": 14.3928,
-              "brier_score_percent": 15.3512,
-              "correctness_auroc_percent": 82.8434
+              "ece_percent": 28.6453,
+              "brier_score_percent": 36.677,
+              "correctness_auroc_percent": 62.747
             }
           },
           "vanilla_ts": {
             "dynamic_0": {
-              "ece_percent": 12.4677,
-              "brier_score_percent": 15.3549,
-              "correctness_auroc_percent": 82.1333
+              "ece_percent": 23.2082,
+              "brier_score_percent": 29.6079,
+              "correctness_auroc_percent": 66.2134
             },
             "dynamic_1": {
-              "ece_percent": 11.1053,
-              "brier_score_percent": 13.9171,
-              "correctness_auroc_percent": 82.7622
+              "ece_percent": 26.4919,
+              "brier_score_percent": 35.2212,
+              "correctness_auroc_percent": 62.46
             }
           },
           "sicl": {
             "dynamic_0": {
-              "ece_percent": 5.2887,
-              "brier_score_percent": 14.306,
-              "correctness_auroc_percent": 77.6311
+              "ece_percent": 12.5178,
+              "brier_score_percent": 22.5529,
+              "correctness_auroc_percent": 70.3517
             },
             "dynamic_1": {
-              "ece_percent": 6.7195,
-              "brier_score_percent": 13.3698,
-              "correctness_auroc_percent": 78.3319
+              "ece_percent": 12.1343,
+              "brier_score_percent": 21.6412,
+              "correctness_auroc_percent": 73.45
             }
           }
         }
       },
       "results": {
         "msp": {
-          "ece_percent": 15.52755283988725,
-          "brier_score_percent": 16.30432352493461,
-          "correctness_auroc_percent": 82.5976105911357
+          "ece_percent": 27.449767880495003,
+          "brier_score_percent": 34.15834156258681,
+          "correctness_auroc_percent": 64.7100734291895
         },
         "mc_dropout": {
-          "ece_percent": 15.281158576032125,
-          "brier_score_percent": 16.15325936777267,
-          "correctness_auroc_percent": 82.54429444914555
+          "ece_percent": 27.170065823125185,
+          "brier_score_percent": 33.872719306237556,
+          "correctness_auroc_percent": 64.71053347064473
         },
         "vanilla_ts": {
-          "ece_percent": 11.786464429187273,
-          "brier_score_percent": 14.635981272288227,
-          "correctness_auroc_percent": 82.44775077728463
+          "ece_percent": 24.850073834874905,
+          "brier_score_percent": 32.41450661682606,
+          "correctness_auroc_percent": 64.33666630455156
         },
         "sicl": {
-          "ece_percent": 6.004097664959338,
-          "brier_score_percent": 13.837937700074544,
-          "correctness_auroc_percent": 77.9815051510795
+          "ece_percent": 12.326086679870283,
+          "brier_score_percent": 22.097023863245887,
+          "correctness_auroc_percent": 71.90086432336926
         }
       }
     }
