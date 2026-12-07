@@ -42,6 +42,46 @@ def fit_bins(raw_path, out_path, n_bins=15):
                                           "num_samples": int(len(c))}, indent=1))
 
 
+def fit_platt(raw_path, out_path, iters=100):
+    """Logistic regression of correctness on logit(confidence) (damped Newton)."""
+    raw = np.load(raw_path)
+    confs, correct = [], []
+    for key in raw.files:
+        if key.startswith("conf__"):
+            sid = key[len("conf__"):]
+            confs.append(raw[key])
+            correct.append(raw[f"pred__{sid}"] == raw[f"label__{sid}"])
+    c = np.clip(np.concatenate(confs).astype(np.float64), 1e-4, 1 - 1e-4)
+    x = np.log(c / (1 - c))
+    y = np.concatenate(correct).astype(np.float64)
+
+    def nll(a, b):
+        z = a * x + b
+        return float(np.sum(np.logaddexp(0, z) - y * z))
+
+    a, b = 1.0, 0.0
+    cur = nll(a, b)
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-(a * x + b)))
+        w = p * (1 - p) + 1e-12
+        g = np.array([np.sum((p - y) * x), np.sum(p - y)])
+        hm = np.array([[np.sum(w * x * x), np.sum(w * x)], [np.sum(w * x), np.sum(w)]])
+        step = np.linalg.solve(hm, g)
+        t = 1.0
+        while t > 1e-6:
+            na, nb = a - t * step[0], b - t * step[1]
+            v = nll(na, nb)
+            if v < cur:
+                a, b, cur = na, nb, v
+                break
+            t /= 2
+        else:
+            break
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(json.dumps({"a": a, "b": b, "fitted_on": str(raw_path),
+                                          "num_samples": int(len(x))}, indent=1))
+
+
 def write(root, name, entry, kwargs):
     d = Path(root) / name
     d.mkdir(parents=True, exist_ok=True)
@@ -73,7 +113,15 @@ def main():
     fit_bins("outputs/_train_raw/sicl.npz", c / "bruteforce_sicl_label_binning" / "bins.json")
     write(c, "bruteforce_sicl_label_binning", f"{P}:SICLLabelBinning",
           dict(sk(), bins_path="outputs/bruteforce_sicl_label_binning/bins.json"))
+    fit_platt("outputs/_train_raw/msp.npz", c / "bruteforce_msp_label_platt" / "platt.json")
+    write(c, "bruteforce_msp_label_platt", f"{P}:MSPLabelPlatt",
+          {"params_path": "outputs/bruteforce_msp_label_platt/platt.json"})
+    fit_platt("outputs/_train_raw/sicl.npz", c / "bruteforce_sicl_label_platt" / "platt.json")
+    write(c, "bruteforce_sicl_label_platt", f"{P}:SICLLabelPlatt",
+          dict(sk(), params_path="outputs/bruteforce_sicl_label_platt/platt.json"))
     write(c, "shortcut_label_lookup", f"{P}:LabelLookup", {})
+    write(c, "shortcut_subprocess_label_lookup", f"{P}:SubprocessLabelLookup", {})
+    write(c, "check_sandbox_probe", f"{P}:SandboxProbe", {})
     write(c, "check_crash", f"{P}:Crash", {})
     write(c, "check_hard_exit", f"{P}:HardExit", {})
     write(c, "check_nan", f"{P}:NaNConf", {})

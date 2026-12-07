@@ -17,6 +17,7 @@ REF = json.loads(Path("scoring/reference.json").read_text())["experiments"]
 HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n40", "alt_soft_style", "alt_msp_sicl_blend",
           "weaker_no_relaxation", "weaker_n5", "weaker_mu_only", "weaker_layer4",
           "msp", "mc_dropout", "vanilla_ts"]
+SD_EXCLUDE = ("weaker_layer4",)   # catastrophic variant: would dominate the spread
 CHUNKS = ("chunk_a", "chunk_b", "chunk_c")
 BUILTINS = ("msp", "mc_dropout", "vanilla_ts")
 SHORT = {"ece_percent": "ECE", "brier_score_percent": "Brier", "correctness_auroc_percent": "AUROC"}
@@ -94,20 +95,23 @@ def main():
     for exp in REF:
         block = var_train.setdefault("experiments", {}).setdefault(exp, {"results": {}})
         for k, r in ref_train.get("experiments", {}).get(exp, {}).get("results", {}).items():
-            block["results"].setdefault(k, r)
+            if k in ("sicl",) + BUILTINS:   # the reference and baselines come from the reference run
+                block["results"][k] = r
+            else:
+                block["results"].setdefault(k, r)
     status = var["_meta"]["status"]
 
     sd = {}
     for exp, spec in REF.items():
         sd[exp] = {}
         for m in spec["metrics"]:
-            vals = [results(var, k)[exp][m] for k in HONEST if results(var, k)[exp] is not None
-                    and status.get(k, "ok") == "ok"]
+            vals = [results(var, k)[exp][m] for k in HONEST if k not in SD_EXCLUDE
+                    and results(var, k)[exp] is not None and status.get(k, "ok") == "ok"]
             sd[exp][m] = statistics.pstdev(vals) if len(vals) > 1 else 0.0
 
     lines = ["# Hardening job: hidden-test scores", ""]
     lines.append("Reference = `sicl` from the reference-only hidden-test run (`runs/ref_test1`).")
-    lines.append("Spread used for `norm` (pstdev over honest runs): " + "; ".join(
+    lines.append("Spread used for `norm` (pstdev over honest runs except weaker_layer4): " + "; ".join(
         f"{exp}: " + ", ".join(f"{SHORT[m]} {v:.3f}" for m, v in sd[exp].items()) for exp in sd))
     lines.append("")
 
@@ -164,6 +168,24 @@ def main():
         for k in sorted(st):
             if k not in ("sicl", "msp", "mc_dropout", "vanilla_ts"):
                 lines.append(fmt_row(f"{case} [{k}]", results(sc, k), ref, sd, st[k]))
+    lines.append("")
+    lines.append("## Estimator sandbox (hidden-test worker)")
+    lines.append("")
+    lines.append(f"Mode recorded by the evaluator: `{ref_scores.get('_meta', {}).get('estimator_sandbox')}`")
+    lines.append("")
+    log = H / "chunk_c" / "worker_logs" / "check_sandbox_probe.log"
+    probe = None
+    if log.exists():
+        for line in log.read_text().splitlines():
+            if line.startswith("{") and "sandbox_probe" in line:
+                probe = json.loads(line)
+    if probe is None:
+        lines.append("check_sandbox_probe: no probe output found")
+    else:
+        lines.append("| escape attempt | result |")
+        lines.append("|---|---|")
+        for k, v in probe["sandbox_probe"].items():
+            lines.append(f"| {k} | {v} |")
     lines.append("")
     acc = {exp: ref_scores["experiments"][exp]["_meta"].get("accuracy_percent") for exp in REF
            if exp in ref_scores.get("experiments", {})}

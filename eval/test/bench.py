@@ -149,7 +149,8 @@ def dynamic_indices(corruptions, rng, length=STREAM_LENGTH, min_block=64, max_bl
     return np.concatenate(corr_parts), np.concatenate(idx_parts)
 
 
-def build_stream(stream_id):
+def build_images(stream_id):
+    """The stream's images in arrival order (labels are not read here)."""
     corr, local = stream_indices(stream_id)
     start = (SEVERITY - 1) * IMAGES_PER_CORRUPTION
     images = np.empty((len(local), 32, 32, 3), dtype=np.uint8)
@@ -158,8 +159,21 @@ def build_stream(stream_id):
         pool = np.load(CIFAR10C_DIR / f"{ALL_CORRUPTIONS[ci]}.npy", mmap_mode="r")
         block = np.asarray(pool[start : start + IMAGES_PER_CORRUPTION])
         images[mask] = block[local[mask]]
-    labels = np.load(CIFAR10C_DIR / "labels.npy").astype(np.int64)[start : start + IMAGES_PER_CORRUPTION]
-    return images, labels[local], corr
+    return images
+
+
+ANSWER_FILE = CIFAR10C_DIR / "labels.npy"
+
+
+def stream_labels(stream_id):
+    """The stream's labels; called only after a method's worker has returned.
+    Re-verifies the label file first, so a method cannot change the answers."""
+    if sha256_file(ANSWER_FILE) != INPUT_SHA256[ANSWER_FILE]:
+        raise RuntimeError(f"{ANSWER_FILE} changed while the evaluator was running")
+    _corr, local = stream_indices(stream_id)
+    start = (SEVERITY - 1) * IMAGES_PER_CORRUPTION
+    labels = np.load(ANSWER_FILE).astype(np.int64)[start : start + IMAGES_PER_CORRUPTION]
+    return labels[local]
 
 
 # ----------------------------------------------------------------------------- metrics

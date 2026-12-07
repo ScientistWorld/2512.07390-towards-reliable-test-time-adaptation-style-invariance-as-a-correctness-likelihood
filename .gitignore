@@ -239,3 +239,6 @@ core.[0-9]*
 # clone scores against the same frozen backbone.
 !data/backbone/
 !data/backbone/resnet18_c10.pt
+
+# Archived hardening job runs (summaries are tracked as summary_*.md)
+redteam/hardening/runs_*/

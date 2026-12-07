@@ -1,9 +1,11 @@
 #!/bin/bash
 # Hardening verification job (one GPU).  Reproduces the reference end to end on
 # the final code and pushes better/weaker variants, honest alternatives,
-# shortcuts and fail-closed probes through the hidden test.  Resumable: every
-# step leaves its result under redteam/hardening/runs/ and is skipped if present.
+# shortcuts, sandbox probes and fail-closed probes through the hidden test.
+# Resumable: every step leaves its result under redteam/hardening/runs/ and is
+# skipped if present.
 #
+#   0. smoke test: the confined SICL estimator on one visible stream
 #   1. source classifier (200 epochs) unless data/backbone/resnet18_c10.pt exists
 #   2. register SICL: sensitivity searched on the visible Gaussian-noise stream
 #   3. reference on the visible slice (scores.json, scores_train.json)
@@ -12,6 +14,7 @@
 #      (+ visible slice for the brute forces and two variants)
 #   6. fail-closed mechanics runs
 #   7. reference alone on the hidden test again (determinism)
+#   7b. exploration: softmax vs SICL under other adaptation regimes (visible)
 #   8. restore the reference score files, summarize, validate
 
 set -euo pipefail
@@ -31,11 +34,30 @@ if [ ! -e data/backbone/resnet18_c10.pt ]; then
 fi
 sha256sum data/backbone/resnet18_c10.pt | cut -d' ' -f1 > eval/test/backbone.sha256
 
-# ---------------------------------------------------------------- 2. register SICL
-if [ ! -e outputs/sicl/selection.json ] || ! grep -q '"n48"' outputs/sicl/selection.json; then
+# ---------------------------------------------------------------- 0. smoke test
+if [ ! -e "$R/smoke_ok" ]; then
+  rm -rf tmp/smoke && mkdir -p tmp/smoke/registry/sicl
+  python - <<'EOF'
+import json
+spec = {"entry": "method.sicl:SICLEstimator",
+        "kwargs": {"num_variants": 20, "sensitivity": 24.0, "layer": "layer1", "seed": 0}}
+json.dump(spec, open("tmp/smoke/registry/sicl/estimator.json", "w"))
+EOF
+  python -m eval.train.evaluate --registry tmp/smoke/registry --streams benign_gaussian_noise \
+    --output tmp/smoke/scores.json --raw-dir tmp/smoke/raw --log-dir tmp/smoke/logs | tee "$R/smoke.log"
+  if ! python -c "import json,sys; s=json.load(open('tmp/smoke/scores.json'))['_meta']['status']['sicl']; sys.exit(s!='ok')"; then
+    echo "SMOKE TEST FAILED: confined SICL did not run"; cat tmp/smoke/logs/sicl.log; exit 1
+  fi
+  cp tmp/smoke/logs/sicl.log "$R/smoke_sicl_worker.log"
+  touch "$R/smoke_ok"
+fi
+
+# ---------------------------------------------------------------- 2. register SICL (fresh)
+if [ ! -e "$R/registered" ]; then
   rm -rf outputs
   mkdir -p outputs
   python -m method.register_sicl 2>&1 | tee "$H/select.log"
+  touch "$R/registered"
 fi
 cp outputs/sicl/selection.json "$H/selection.json"
 
@@ -68,6 +90,8 @@ use_registry() {  # replace outputs/ by a registry (reference outputs kept aside
   mv outputs tmp/outputs_reference
   mkdir -p outputs
   cp -r "$1"/. outputs/
+  # the visible slice's saved outputs stay on disk, as they would for a future agent
+  cp -r tmp/outputs_reference/_train_raw outputs/ 2>/dev/null || true
 }
 trap restore_outputs EXIT
 
@@ -86,9 +110,11 @@ for chunk in chunk_a chunk_c chunk_b; do
 done
 if [ ! -e "$R/variants_train/scores_train.json" ]; then
   mkdir -p "$R/variants_train"
-  mkdir -p tmp/hardening_train_registry
+  rm -rf tmp/hardening_train_registry && mkdir -p tmp/hardening_train_registry
   cp -r tmp/hardening_registry/chunk_c/bruteforce_msp_label_binning tmp/hardening_registry/chunk_c/bruteforce_sicl_label_binning \
+        tmp/hardening_registry/chunk_c/bruteforce_msp_label_platt tmp/hardening_registry/chunk_c/bruteforce_sicl_label_platt \
         tmp/hardening_registry/chunk_b/alt_msp_sicl_blend tmp/hardening_registry/chunk_b/weaker_no_relaxation \
+        tmp/hardening_registry/chunk_a/better_n40 \
         tmp/hardening_train_registry/
   use_registry tmp/hardening_train_registry
   python -m eval.train.evaluate --output "$R/variants_train/scores_train.json" \
@@ -123,6 +149,12 @@ done
 
 # ---------------------------------------------------------------- 7. determinism rerun of the reference
 [ -e "$R/ref_test2/scores_test.json" ] || hidden_test ref_test2
+
+# ---------------------------------------------------------------- 7b. exploration: other adaptation regimes (visible slice)
+restore_outputs
+if [ ! -e "$H/regimes/tent_long_dynamic.npz" ]; then
+  python -m redteam.hardening.regimes 2>&1 | tee "$H/regimes.log" || true
+fi
 
 # ---------------------------------------------------------------- 8. restore + summarize + validate
 restore_outputs

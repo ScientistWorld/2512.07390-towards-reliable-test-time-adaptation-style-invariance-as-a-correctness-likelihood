@@ -3,10 +3,14 @@
 Run with no arguments (``bash scripts/evaluate_test.sh``).  Methods are
 discovered from ``outputs/<name>/estimator.json`` exactly as on the visible
 slice.  The hidden streams are built here, in memory, from SHA-256-verified
-inputs; each method runs in its own worker process that receives images only.
-Labels are attached after the worker returns.  Every discovered method, every
-evaluator-owned baseline and the ranked ``sicl`` slot always get an entry in
-every experiment: a method that is missing, crashes, times out, returns an
+inputs; each method runs in its own confined worker process that receives
+images only (eval/test/sandbox.py: it cannot read the label files, write to
+evaluator-owned directories or signal the evaluator).  Labels are read, after
+re-verifying their hash, only once that worker has returned.  The ranked slot
+runs first and the score file is rewritten after every method; a method not
+scored yet carries the worst values, so a run killed part-way fails closed.
+Every discovered method, every evaluator-owned baseline and the ranked
+``sicl`` slot always get an entry in every experiment: a method that is missing, crashes, times out, returns an
 invalid confidence, or whose adapted-model predictions diverge from the
 evaluator's gets the worst value of every metric.  If the evaluator itself
 cannot run (e.g. tampered inputs), every method is written as failed.
@@ -26,21 +30,24 @@ from pathlib import Path
 import numpy as np
 
 from eval.test import bench as core
+from eval.test import sandbox
 
 OUTPUT = Path("scoring/scores_test.json")
 REGISTRY = Path("outputs")
 LOG_DIR = Path("outputs/_test_logs")
-WORKER_TIMEOUT = 7200.0   # seconds per method; the reference needs a few minutes on one GPU
+WORKER_TIMEOUT = 7200.0   # hang guard per method: the reference needs ~3-4 minutes on one GPU (~35x margin)
 
 
 def discover():
+    """Registered methods, the ranked slot(s) first, then the rest in name order."""
     found = {}
     for spec in sorted(REGISTRY.glob("*/estimator.json")):
         name = spec.parent.name
         if name.startswith(("_", ".")) or name in core.BUILTIN_METHODS:
             continue
         found[name] = spec
-    return found
+    first = [n for n in core.REQUIRED_METHODS if n in found]
+    return {n: found[n] for n in first + [n for n in found if n not in first]}
 
 
 def all_method_names(methods):
@@ -53,8 +60,10 @@ def write(experiments, status, extra=None):
             "slice": "test",
             "status": status,
             "note": "Hidden streams: 8 held-out corruption types (i.i.d. orders) and 3 temporally "
-                    "correlated mixtures of them. Failed or missing methods carry the worst value "
-                    "of every metric.",
+                    "correlated mixtures of them. Failed, missing or not-yet-scored methods carry "
+                    "the worst value of every metric.",
+            "estimator_sandbox": f"landlock ABI {sandbox.landlock_abi()} + audit hook"
+                                 if sandbox.landlock_abi() else "audit hook only (no Landlock in this kernel)",
         },
         "experiments": experiments,
     }
@@ -66,12 +75,15 @@ def write(experiments, status, extra=None):
     os.replace(tmp, OUTPUT)
 
 
+def worst_experiments(names, reason):
+    return {exp: {"_meta": {"error": reason}, "results": {n: dict(core.WORST) for n in names}}
+            for exp in core.EXPERIMENTS}
+
+
 def write_all_failed(reason):
     methods = discover()
     status = {name: f"failed: {reason}" for name in all_method_names(methods)}
-    experiments = {exp: {"_meta": {"error": reason}, "results": {n: dict(core.WORST) for n in status}}
-                   for exp in core.EXPERIMENTS}
-    write(experiments, status)
+    write(worst_experiments(status, reason), status)
     print(f"[evaluate_test] wrote all-failed scores: {reason}", flush=True)
 
 
@@ -90,18 +102,30 @@ def run_worker(extra, log_path):
     return rc, time.time() - t0
 
 
+def score_now(stream_ids, preds, confs, status, seconds):
+    """Attach labels (after the workers that produced `confs` have returned), score, write."""
+    labels = {sid: core.stream_labels(sid) for sid in stream_ids}
+    experiments = core.score(stream_ids, labels, preds, confs, status)
+    del labels
+    write(experiments, status, {"worker_seconds": seconds})
+    return experiments
+
+
 def evaluate():
     core.verify_inputs()
     methods = discover()
     stream_ids = list(core.STREAMS)
+    names = all_method_names(methods)
+    # Until a method has been scored it carries the worst values, so a run that is
+    # killed part-way leaves a fail-closed score file.
+    status = {n: "pending: not scored yet" for n in names}
+    write(worst_experiments(names, "pending"), status)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     Path("tmp").mkdir(exist_ok=True)  # container /tmp is a small tmpfs
     tmp = Path(tempfile.mkdtemp(prefix="sicl_test_streams_", dir="tmp")).resolve()
     try:
         for sid in stream_ids:
-            images, _labels, _corr = core.build_stream(sid)
-            np.save(tmp / f"{sid}.npy", images)
-            del _labels
+            np.save(tmp / f"{sid}.npy", core.build_images(sid))
         stream_arg = ",".join(stream_ids)
 
         rc, secs = run_worker(["--stream-dir", str(tmp), "--streams", stream_arg, "--builtins",
@@ -109,13 +133,17 @@ def evaluate():
         if rc != 0:
             raise RuntimeError(f"evaluator baseline worker failed ({rc})")
         raw = np.load(tmp / "builtins.npz")
-        preds = {sid: raw[f"pred__{sid}"] for sid in stream_ids}
-        confs, status, seconds = {}, {}, {"builtins": round(secs, 1)}
+        preds = {sid: np.array(raw[f"pred__{sid}"]) for sid in stream_ids}
+        confs, seconds = {}, {"builtins": round(secs, 1)}
         for name in core.BUILTIN_METHODS:
             confs[name], reason = core.read_method_outputs(tmp / "builtins.npz", name, stream_ids, preds)
-            status[name] = "ok" if reason is None else f"failed: {reason}"
             if reason is not None:
                 raise RuntimeError(f"evaluator baseline {name} invalid: {reason}")
+            status[name] = "ok"
+        for name in core.REQUIRED_METHODS:
+            if name not in methods:
+                status[name] = f"missing: no outputs/{name}/estimator.json"
+        experiments = score_now(stream_ids, preds, confs, status, seconds)
 
         for name, spec in methods.items():
             out = tmp / f"method_{name}.npz"
@@ -128,17 +156,10 @@ def evaluate():
                 confs[name], reason = core.read_method_outputs(out, name, stream_ids, preds)
                 status[name] = "ok" if reason is None else f"failed: {reason}"
             print(f"[evaluate_test] {name}: {status[name]} ({secs:.0f}s)", flush=True)
-        for name in core.REQUIRED_METHODS:
-            status.setdefault(name, f"missing: no outputs/{name}/estimator.json")
+            experiments = score_now(stream_ids, preds, confs, status, seconds)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    # Labels are attached only now, after every method has returned.
-    labels = {}
-    for sid in stream_ids:
-        _images, labels[sid], _corr = core.build_stream(sid)
-    experiments = core.score(stream_ids, labels, preds, confs, status)
-    write(experiments, status, {"worker_seconds": seconds})
     for exp, block in experiments.items():
         print(f"== {exp} (accuracy {block['_meta']['accuracy_percent']:.2f}%)")
         for name, vals in block["results"].items():

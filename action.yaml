@@ -1,6 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
+# Do NOT sleep, poll, or wait for jobs. The system reads this file
+# only after your turn ends.
 action: submit
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Resume hardening verification (backbone done): sensitivity search incl. 32/48, reference visible+hidden, 3 variant chunks, brute-force visible slice, fail-closed mechanics, determinism rerun, summary, validate."
+notes: "Hardening job 3: estimator sandbox (Landlock + audit hook), fail-closed incremental hidden test; fresh reference rerun, variants, shortcuts (label lookup, Platt brute force), sandbox probes; exploration of adaptation regimes on the visible slice"

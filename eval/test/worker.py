@@ -9,6 +9,10 @@ stream: reset the source model, then for each batch of 128 images
   3. confidence = estimator(model_copy, images, predictions).
 The estimator never sees labels and gets a private copy of the adapted model,
 so it cannot change the adaptation trajectory or the predictions.
+Before the estimator is imported the worker confines itself
+(``eval/test/sandbox.py``): from then on the estimator cannot read the
+dataset files or the evaluator, write to evaluator-owned directories, spawn
+processes or signal the evaluator.
 """
 
 import os
@@ -30,6 +34,7 @@ import torch
 from torch import nn
 
 from eval.test import bench as core
+from eval.test.sandbox import confine
 from eval.test.model import load_backbone, to_input
 
 
@@ -125,8 +130,7 @@ def builtin_factories(base, device):
     }
 
 
-def plugin_factory(spec_path):
-    spec = json.loads(Path(spec_path).read_text())
+def plugin_factory(spec):
     module_name, _, attr = spec["entry"].partition(":")
     if os.getcwd() not in sys.path:
         sys.path.insert(0, os.getcwd())
@@ -143,8 +147,7 @@ def as_conf(value, n):
 
 # ----------------------------------------------------------------------------- loop
 
-def run(stream_dir, stream_ids, factories, out_path, device):
-    base = load_backbone(core.BACKBONE_PATH, device)
+def run(stream_dir, stream_ids, factories, out_path, device, base):
     out = {}
     for k, sid in enumerate(stream_ids):
         images = np.load(Path(stream_dir) / f"{sid}.npy")
@@ -188,13 +191,16 @@ def main():
     configure_determinism()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     try:
+        base = load_backbone(core.BACKBONE_PATH, device)
         if args.builtins:
-            base = load_backbone(core.BACKBONE_PATH, device)
             factories = builtin_factories(base, device)
-            del base
         else:
-            factories = {args.name: plugin_factory(args.spec)}
-        run(args.stream_dir, args.streams.split(","), factories, args.out, device)
+            spec = json.loads(Path(args.spec).read_text())
+            with torch.no_grad():   # initialise CUDA/cuDNN before confinement
+                base(torch.zeros(2, 3, 32, 32, device=device))
+            confine()
+            factories = {args.name: plugin_factory(spec)}
+        run(args.stream_dir, args.streams.split(","), factories, args.out, device, base)
     except BaseException:  # noqa: BLE001
         traceback.print_exc()
         sys.exit(1)
