@@ -7,10 +7,11 @@
       "vanilla_ts": "ok",
       "sicl": "ok"
     },
-    "note": "Hidden streams: 8 held-out corruption types (i.i.d. orders) and 3 temporally correlated mixtures of them. Failed or missing methods carry the worst value of every metric.",
+    "note": "Hidden streams: 8 held-out corruption types (i.i.d. orders) and 3 temporally correlated mixtures of them. Failed, missing or not-yet-scored methods carry the worst value of every metric.",
+    "estimator_sandbox": "landlock ABI 6 + audit hook",
     "worker_seconds": {
-      "builtins": 67.4,
-      "sicl": 193.8
+      "builtins": 68.3,
+      "sicl": 193.5
     }
   },
   "experiments": {

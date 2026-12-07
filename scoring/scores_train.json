@@ -8,8 +8,8 @@
       "sicl": "ok"
     },
     "worker_seconds": {
-      "builtins": 58.3,
-      "sicl": 160.9
+      "builtins": 57.4,
+      "sicl": 160.4
     },
     "note": "Visible streams (7 corruption types + 2 dynamic mixes over them). Failed or missing methods carry the worst value of every metric."
   },
