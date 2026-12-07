@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
+action: pending
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Rerun after node loss: SICL sensitivity now searched on the whole visible slice (Gaussian-only search picked n=8, a weak reference the time-aware softmax closed form outranked); fresh reference (visible + hidden x2), SICL variants and SICL-based brute forces through the hidden test; softmax-only probes reused from job 4 (~2-3h)."
+notes: ""
