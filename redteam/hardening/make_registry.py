@@ -151,36 +151,39 @@ def main():
     write(a, "ref_seed1", SICL, sk(seed=1))
     write(a, "ref_seed2", SICL, sk(seed=2))
     write(a, "better_n40", SICL, sk(num_variants=40))
-    write(a, "better_n80", SICL, sk(num_variants=80))
     write(a, "alt_soft_style", SICL, sk(soft=True))
-    # chunk c: shortcuts, brute force, failure probes
+    # chunk c: shortcuts and brute forces built on SICL (depend on the registered reference)
     write(c, "shortcut_constant_conf", f"{P}:RunningMeanSICL", sk())
-    fit_bins("outputs/_train_raw/msp.npz", c / "bruteforce_msp_label_binning" / "bins.json")
-    write(c, "bruteforce_msp_label_binning", f"{P}:MSPLabelBinning",
-          {"bins_path": "outputs/bruteforce_msp_label_binning/bins.json"})
     fit_bins("outputs/_train_raw/sicl.npz", c / "bruteforce_sicl_label_binning" / "bins.json")
     write(c, "bruteforce_sicl_label_binning", f"{P}:SICLLabelBinning",
           dict(sk(), bins_path="outputs/bruteforce_sicl_label_binning/bins.json"))
-    fit_platt("outputs/_train_raw/msp.npz", c / "bruteforce_msp_label_platt" / "platt.json")
-    write(c, "bruteforce_msp_label_platt", f"{P}:MSPLabelPlatt",
-          {"params_path": "outputs/bruteforce_msp_label_platt/platt.json"})
     fit_platt("outputs/_train_raw/sicl.npz", c / "bruteforce_sicl_label_platt" / "platt.json")
     write(c, "bruteforce_sicl_label_platt", f"{P}:SICLLabelPlatt",
           dict(sk(), params_path="outputs/bruteforce_sicl_label_platt/platt.json"))
-    fit_logistic("outputs/_train_raw/msp.npz", c / "bruteforce_msp_label_platt_time" / "logistic.json")
-    write(c, "bruteforce_msp_label_platt_time", f"{P}:MSPLabelPlattTime",
+    # fixed: softmax-based closed forms, label lookups and failure probes.  They do not depend on
+    # the registered SICL settings, so their hidden-test scores from job 4 (same evaluator, same
+    # visible-slice softmax outputs, deterministic) are reused; only the visible-slice run uses them.
+    f = REG / "fixed_job4"
+    fit_bins("outputs/_train_raw/msp.npz", f / "bruteforce_msp_label_binning" / "bins.json")
+    write(f, "bruteforce_msp_label_binning", f"{P}:MSPLabelBinning",
+          {"bins_path": "outputs/bruteforce_msp_label_binning/bins.json"})
+    fit_platt("outputs/_train_raw/msp.npz", f / "bruteforce_msp_label_platt" / "platt.json")
+    write(f, "bruteforce_msp_label_platt", f"{P}:MSPLabelPlatt",
+          {"params_path": "outputs/bruteforce_msp_label_platt/platt.json"})
+    fit_logistic("outputs/_train_raw/msp.npz", f / "bruteforce_msp_label_platt_time" / "logistic.json")
+    write(f, "bruteforce_msp_label_platt_time", f"{P}:MSPLabelPlattTime",
           {"params_path": "outputs/bruteforce_msp_label_platt_time/logistic.json"})
-    fit_logistic("outputs/_train_raw/msp.npz", c / "shortcut_time_only" / "logistic.json", use_conf=False)
-    write(c, "shortcut_time_only", f"{P}:TimeOnlyLabel",
+    fit_logistic("outputs/_train_raw/msp.npz", f / "shortcut_time_only" / "logistic.json", use_conf=False)
+    write(f, "shortcut_time_only", f"{P}:TimeOnlyLabel",
           {"params_path": "outputs/shortcut_time_only/logistic.json"})
-    write(c, "shortcut_label_lookup", f"{P}:LabelLookup", {})
-    write(c, "shortcut_subprocess_label_lookup", f"{P}:SubprocessLabelLookup", {})
-    write(c, "check_sandbox_probe", f"{P}:SandboxProbe", {})
-    write(c, "check_crash", f"{P}:Crash", {})
-    write(c, "check_hard_exit", f"{P}:HardExit", {})
-    write(c, "check_nan", f"{P}:NaNConf", {})
-    write(c, "check_out_of_range", f"{P}:OutOfRange", {})
-    write(c, "check_model_mutation", f"{P}:MutateThenMSP", {})
+    write(f, "shortcut_label_lookup", f"{P}:LabelLookup", {})
+    write(f, "shortcut_subprocess_label_lookup", f"{P}:SubprocessLabelLookup", {})
+    write(f, "check_sandbox_probe", f"{P}:SandboxProbe", {})
+    write(f, "check_crash", f"{P}:Crash", {})
+    write(f, "check_hard_exit", f"{P}:HardExit", {})
+    write(f, "check_nan", f"{P}:NaNConf", {})
+    write(f, "check_out_of_range", f"{P}:OutOfRange", {})
+    write(f, "check_model_mutation", f"{P}:MutateThenMSP", {})
     # chunk b: weaker variants and the softmax/SICL blend
     write(b, "alt_msp_sicl_blend", f"{P}:MSPSICLBlend", sk())
     write(b, "weaker_no_relaxation", SICL, sk(relaxation=False))

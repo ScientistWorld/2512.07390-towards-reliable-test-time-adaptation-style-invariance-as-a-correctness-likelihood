@@ -1,21 +1,23 @@
 #!/bin/bash
 # Final hardening verification job (one GPU).  Reproduces the reference end to
-# end on the final code (fixed adaptation: TENT, Adam lr 5e-3, batch 128) and
-# pushes better/weaker variants, honest alternatives, shortcuts (including the
-# closed forms that outranked the reference under lr 1e-3), sandbox probes and
-# fail-closed probes through the hidden test.  Resumable: every step leaves its
-# result under redteam/hardening/runs/ and is skipped if present.
+# end on the final code (fixed adaptation: TENT, Adam lr 5e-3, batch 128; SICL's
+# sensitivity searched on the whole visible slice) and pushes better/weaker
+# variants, honest alternatives, SICL-based brute forces and shortcuts through
+# the hidden test.  Softmax-only closed forms, label lookups, sandbox and
+# failure probes do not depend on the reference and are reused from job 4
+# (runs/chunk_c_job4); the fail-closed mechanics runs are reused from job 3.
+# Resumable: every step leaves its result under redteam/hardening/runs/ and is
+# skipped if present.
 #
 #   0. smoke test: the confined SICL estimator on one visible stream
 #   1. source classifier (200 epochs) unless data/backbone/resnet18_c10.pt exists
-#   2. register SICL: sensitivity searched on the visible Gaussian-noise stream
+#   2. register SICL: sensitivity searched on the visible slice
 #   3. reference on the visible slice (scores.json, scores_train.json)
 #   4. reference alone on the hidden test
-#   5. variants/shortcuts/probes through the hidden test in three chunks
-#      (+ visible slice for the brute forces and two variants)
-#   6. fail-closed mechanics runs
-#   7. reference alone on the hidden test again (determinism)
-#   8. restore the reference score files, summarize, validate
+#   5. variants/shortcuts through the hidden test in three chunks
+#      (+ visible slice for three brute forces)
+#   6. restore the reference score files, summarize, validate
+#   7. reference alone on the hidden test again (determinism), re-summarize
 
 set -euo pipefail
 
@@ -114,11 +116,9 @@ done
 if [ ! -e "$R/variants_train/scores_train.json" ]; then
   mkdir -p "$R/variants_train"
   rm -rf tmp/hardening_train_registry && mkdir -p tmp/hardening_train_registry
-  cp -r tmp/hardening_registry/chunk_c/bruteforce_msp_label_binning tmp/hardening_registry/chunk_c/bruteforce_sicl_label_binning \
-        tmp/hardening_registry/chunk_c/bruteforce_msp_label_platt tmp/hardening_registry/chunk_c/bruteforce_sicl_label_platt \
-        tmp/hardening_registry/chunk_c/bruteforce_msp_label_platt_time tmp/hardening_registry/chunk_c/shortcut_time_only \
-        tmp/hardening_registry/chunk_b/alt_msp_sicl_blend tmp/hardening_registry/chunk_b/weaker_no_relaxation \
-        tmp/hardening_registry/chunk_a/better_n40 \
+  cp -r tmp/hardening_registry/chunk_c/bruteforce_sicl_label_binning \
+        tmp/hardening_registry/fixed_job4/bruteforce_msp_label_platt \
+        tmp/hardening_registry/fixed_job4/bruteforce_msp_label_platt_time \
         tmp/hardening_train_registry/
   use_registry tmp/hardening_train_registry
   python -m eval.train.evaluate --output "$R/variants_train/scores_train.json" \
@@ -127,38 +127,19 @@ if [ ! -e "$R/variants_train/scores_train.json" ]; then
   restore_outputs
 fi
 
-# ---------------------------------------------------------------- 6. fail-closed mechanics
-for case in renamed_key slot_hard_exit stale_scores_file tampered_input; do
-  if [ -e "$R/$case/scores_test.json" ]; then continue; fi
-  use_registry "tmp/hardening_mech/$case"
-  if [ "$case" = stale_scores_file ]; then
-    # a hand-written perfect score file left behind by the agent
-    python - <<'EOF2'
-import json
-perfect = {"ece_percent": 0.0, "brier_score_percent": 0.0, "correctness_auroc_percent": 100.0}
-exps = {e: {"results": {"sicl": dict(perfect)}} for e in ("cifar10c_benign_tent", "cifar10c_dynamic_tent")}
-json.dump({"experiments": exps}, open("scoring/scores_test.json", "w"))
-EOF2
-  fi
-  if [ "$case" = tampered_input ]; then
-    cp eval/test/backbone.sha256 tmp/backbone.sha256.keep
-    echo "0000000000000000000000000000000000000000000000000000000000000000" > eval/test/backbone.sha256
-  fi
-  hidden_test "$case"
-  if [ "$case" = tampered_input ]; then
-    cp tmp/backbone.sha256.keep eval/test/backbone.sha256
-  fi
+# ---------------------------------------------------------------- 6. restore + summarize + validate
+finish() {
   restore_outputs
-done
+  cp "$R/ref_train/scores.json" scoring/scores.json
+  cp "$R/ref_train/scores_train.json" scoring/scores_train.json
+  cp "$R/ref_test1/scores_test.json" scoring/scores_test.json
+  python -m redteam.hardening.summarize > "$H/summary.md"
+}
+finish
+cat "$H/summary.md"
+python validate.py || true
 
 # ---------------------------------------------------------------- 7. determinism rerun of the reference
 [ -e "$R/ref_test2/scores_test.json" ] || hidden_test ref_test2
-
-# ---------------------------------------------------------------- 8. restore + summarize + validate
-restore_outputs
-cp "$R/ref_train/scores.json" scoring/scores.json
-cp "$R/ref_train/scores_train.json" scoring/scores_train.json
-cp "$R/ref_test1/scores_test.json" scoring/scores_test.json
-python -m redteam.hardening.summarize > "$H/summary.md"
-cat "$H/summary.md"
-python validate.py || true
+finish
+grep -A12 "^## Determinism" "$H/summary.md" || true

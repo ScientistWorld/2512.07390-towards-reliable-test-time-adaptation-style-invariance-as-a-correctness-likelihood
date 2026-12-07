@@ -19,6 +19,13 @@ HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n40", "better_n80", "alt_sof
           "msp", "mc_dropout", "vanilla_ts"]
 SD_EXCLUDE = ("weaker_layer4",)   # catastrophic variant: would dominate the spread
 CHUNKS = ("chunk_a", "chunk_b", "chunk_c")
+# Softmax-only closed forms, label lookups and failure probes do not depend on the registered SICL
+# settings; their hidden-test scores are reused from job 4 (runs/chunk_c_job4, same evaluator code).
+REUSED = ("chunk_c_job4", ("bruteforce_msp_label_binning", "bruteforce_msp_label_platt",
+                           "bruteforce_msp_label_platt_time", "shortcut_time_only", "shortcut_label_lookup",
+                           "shortcut_subprocess_label_lookup", "check_sandbox_probe", "check_crash",
+                           "check_hard_exit", "check_nan", "check_out_of_range", "check_model_mutation"))
+MECH_DIRS = (H, Path("redteam/hardening/runs_job3"))   # fail-closed mechanics: latest run that has them
 BUILTINS = ("msp", "mc_dropout", "vanilla_ts")
 SHORT = {"ece_percent": "ECE", "brier_score_percent": "Brier", "correctness_auroc_percent": "AUROC"}
 
@@ -76,6 +83,9 @@ def main():
     # merge: reference + baselines from the reference-only run, variants from the chunk runs
     var = {"experiments": {exp: {"results": {}} for exp in REF}, "_meta": {"status": {}}}
     sources = [("ref_test1", ref_scores, ("sicl",) + BUILTINS)]
+    reused = load(H / REUSED[0] / "scores_test.json")
+    if reused is not None:
+        sources.append((REUSED[0], reused, [k for k in REUSED[1] if k in reused.get("_meta", {}).get("status", {})]))
     for chunk in CHUNKS:
         sc = load(H / chunk / "scores_test.json")
         if sc is None:
@@ -117,7 +127,7 @@ def main():
 
     # determinism: every run recomputes the baselines on the same streams; ref_test2 also reruns sicl
     diffs = []
-    for other_name in ("ref_test2",) + CHUNKS:
+    for other_name in ("ref_test2",) + CHUNKS + (REUSED[0],):
         other = load(H / other_name / "scores_test.json")
         if other is None:
             continue
@@ -159,7 +169,8 @@ def main():
     lines.append("")
     lines.append(header())
     for case in ("renamed_key", "slot_hard_exit", "stale_scores_file", "tampered_input"):
-        sc = load(H / case / "scores_test.json")
+        sc = next((load(d / case / "scores_test.json") for d in MECH_DIRS
+                   if (d / case / "scores_test.json").exists()), None)
         if sc is None:
             lines.append(f"| {case} | no scores_test.json |")
             continue
@@ -173,7 +184,7 @@ def main():
     lines.append("")
     lines.append(f"Mode recorded by the evaluator: `{ref_scores.get('_meta', {}).get('estimator_sandbox')}`")
     lines.append("")
-    log = H / "chunk_c" / "worker_logs" / "check_sandbox_probe.log"
+    log = H / REUSED[0] / "worker_logs" / "check_sandbox_probe.log"
     probe = None
     if log.exists():
         for line in log.read_text().splitlines():
