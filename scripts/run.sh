@@ -28,6 +28,34 @@ R=$H/runs
 mkdir -p "$R" tmp
 nvidia-smi --query-gpu=name,memory.total --format=csv || true
 
+# ---------------------------------------------------------------- helpers
+hidden_test() {  # $1 = run name; scores whatever is in outputs/ through the hidden test
+  mkdir -p "$R/$1"
+  set +e
+  bash scripts/evaluate_test.sh > "$R/$1/evaluate_test.log" 2>&1
+  echo $? > "$R/$1/exit_code"
+  set -e
+  cp scoring/scores_test.json "$R/$1/" 2>/dev/null || echo "no scores_test.json" > "$R/$1/missing"
+  cp -r outputs/_test_logs "$R/$1/worker_logs" 2>/dev/null || true
+}
+restore_outputs() {
+  if [ -d tmp/outputs_reference ]; then
+    rm -rf outputs
+    mv tmp/outputs_reference outputs
+  fi
+}
+use_registry() {  # replace outputs/ by a registry (reference outputs kept aside)
+  restore_outputs
+  mv outputs tmp/outputs_reference
+  mkdir -p outputs
+  cp -r "$1"/. outputs/
+  # the visible slice's saved outputs stay on disk, as they would for a future agent
+  cp -r tmp/outputs_reference/_train_raw outputs/ 2>/dev/null || true
+}
+trap restore_outputs EXIT
+restore_outputs   # a node that died mid-chunk leaves outputs/ swapped
+rm -rf tmp/sicl_test_streams_* tmp/sicl_streams_* 2>/dev/null || true
+
 # ---------------------------------------------------------------- 1. backbone
 if [ ! -e data/backbone/resnet18_c10.pt ]; then
   python -m data.train_backbone 2>&1 | tee "$H/train_backbone.log"
@@ -69,31 +97,6 @@ if [ ! -e "$R/ref_train/scores_train.json" ]; then
   cp scoring/scores.json scoring/scores_train.json "$R/ref_train/"
 fi
 
-# ---------------------------------------------------------------- helpers
-hidden_test() {  # $1 = run name; scores whatever is in outputs/ through the hidden test
-  mkdir -p "$R/$1"
-  set +e
-  bash scripts/evaluate_test.sh > "$R/$1/evaluate_test.log" 2>&1
-  echo $? > "$R/$1/exit_code"
-  set -e
-  cp scoring/scores_test.json "$R/$1/" 2>/dev/null || echo "no scores_test.json" > "$R/$1/missing"
-  cp -r outputs/_test_logs "$R/$1/worker_logs" 2>/dev/null || true
-}
-restore_outputs() {
-  if [ -d tmp/outputs_reference ]; then
-    rm -rf outputs
-    mv tmp/outputs_reference outputs
-  fi
-}
-use_registry() {  # replace outputs/ by a registry (reference outputs kept aside)
-  restore_outputs
-  mv outputs tmp/outputs_reference
-  mkdir -p outputs
-  cp -r "$1"/. outputs/
-  # the visible slice's saved outputs stay on disk, as they would for a future agent
-  cp -r tmp/outputs_reference/_train_raw outputs/ 2>/dev/null || true
-}
-trap restore_outputs EXIT
 
 # ---------------------------------------------------------------- 4. hidden test, reference alone
 [ -e "$R/ref_test1/scores_test.json" ] || hidden_test ref_test1
