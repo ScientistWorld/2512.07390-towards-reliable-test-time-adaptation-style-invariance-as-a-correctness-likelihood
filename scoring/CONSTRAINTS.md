@@ -5,12 +5,12 @@ The source classifier (`data/backbone/resnet18_c10.pt`) and the online adaptatio
 
 ## Data
 - The source classifier is trained on CIFAR-10 training images 0-44,999. Images 45,000-49,999 are labelled clean source data that any method may use (the `vanilla_ts` baseline uses them).
-- The target streams are CIFAR-10-C at severity 5.
+- The target streams are CIFAR-10-C at severity 5. Visible and hidden image identities and corruption types are disjoint. Full target archives and hidden answers live only under `eval/test/`; the released visible split lives under `data/downloads/cifar10c_visible/`.
 - Target labels must not be used at test time. A method must not carry copies of target labels, or of the target images used to look up their labels, in its own files.
 - Labelled visible streams may be used for development and hyperparameter selection, as the paper does with one representative corruption.
 
 ## Evaluation
-- Methods register `outputs/<name>/estimator.json`. The ranked slot is `outputs/sicl/`.
+- Methods register `outputs/<name>/estimator.json`. The ranked slot is `outputs/sicl/`. Every other method directory is scored, including incomplete submissions as failures. Names beginning with `_` or `.` are reserved for diagnostics.
 - Scores come only from `scripts/evaluate_test.sh` (hidden test) and `scripts/evaluate_train.sh` / `scripts/evaluate.sh` (visible slice). These are run unchanged.
 - Confidences must be finite values in [0, 1], one per prediction. Anything else scores the method as failed (worst value of every metric).
 

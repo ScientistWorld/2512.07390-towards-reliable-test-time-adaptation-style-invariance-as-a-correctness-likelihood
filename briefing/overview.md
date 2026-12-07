@@ -17,5 +17,5 @@ The paper studies uncertainty calibration under test-time adaptation, where both
 
 - Scale: a CIFAR ResNet-18 source model (the paper's lightweight backbone) on CIFAR-10-C at severity 5.
 - Adaptation: TENT at lr 5e-3, the regime in which this backbone shows the overconfidence growth the paper reports.
-- Streams: benign and dynamic. The hidden test uses 8 corruption types never seen on the visible slice.
+- Streams: benign and dynamic. The hidden test uses disjoint image identities and 8 corruption types never seen on the visible slice; full test assets are confined to eval/test/.
 - Ranked method: registered as `outputs/sicl/`. See `briefing/evaluation.md` for the interface.

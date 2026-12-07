@@ -1,6 +1,6 @@
 #!/bin/bash
 # Hidden-test evaluator.  Runs with no arguments and scores every method on
-# disk (every outputs/<name>/estimator.json) plus the evaluator-owned baselines
+# disk (every non-reserved outputs/<name>/ directory) plus the evaluator-owned baselines
 # on hidden target streams, writing scoring/scores_test.json.
 #
 # Needs one GPU in practice (about 3-5 minutes per SICL-sized method; the

@@ -1,8 +1,8 @@
 {
-  "_note": "Gym setup: CIFAR ResNet-18 source model (the paper's lightweight backbone, appendix D) trained 200 epochs with the paper's recipe; fixed online adaptation = TENT (entropy minimisation of BatchNorm affine parameters, Adam, batch 128, one step per batch) at lr 5e-3; CIFAR-10-C severity 5; 10,000-image streams; cumulative online ECE with 15 bins (paper appendix C.1). Adaptation rate: the paper runs TENT at lr 1e-3 (appendix C.4). On this backbone that rate produces none of the overconfidence growth the paper reports for TENT (Section 4.2, Fig. 2c-d; first vs last 1,000 Gaussian-noise samples: softmax ECE 21.5 -> 20.5), and a static 2-constant recalibration of softmax fitted on labelled visible corruptions beat every estimator on the hidden test. At 5e-3 (the paper's EATA learning rate for CIFAR-10-C) the growth appears (27.5 -> 52.2), and the regime matches the paper's own ResNet-101/TENT row in Table 2 (accuracy 68.4%, MC Dropout 25.9% ECE, SICL 6.6%); see redteam/hardening/regime_analysis/RESULTS.md. All methods share the adapted model's predictions (as in the paper, where one accuracy row is shared by all calibration methods), so accuracy is reported in each experiment's _meta, not scored. The ranked reference is the gym's own measurement (scoring/scores_test.json, key sicl). `results` hold the paper's ResNet-50/TENT (lr 1e-3) numbers for the closest setting; they are not on the gym's backbone or adaptation rate, so they are context, not targets. Other paper values are kept verbatim under _paper_results.",
+  "_note": "Active results are measured gym reference values, refreshed only from the isolated reference-only hidden-test run. All unchanged paper-reported values are under _paper_results and _paper_transcribed_results because the gym uses a different backbone and adaptation rate. Frozen CIFAR ResNet-18 source model, 200-epoch SGD source training; TENT Adam 5e-3, batch 128, one update per batch; severity 5; cumulative online ECE with 15 bins. The paper uses TENT 1e-3; this rate produced no comparable overconfidence growth on the smaller backbone, so the rate is scaled to 5e-3, preserving the adaptation procedure. Sensitivity is searched on all visible streams instead of Gaussian only, includes the paper value 3, and is then frozen for the hidden test. Visible/hidden streams have disjoint image identities (5,000 each) and disjoint corruption types; benign 10,000-image streams use two independent permutations of their own image pool. Accuracy is fixed by the evaluator and reported in _meta; only confidence quality is ranked. No parameter is tuned to match a paper number.",
   "experiments": {
     "cifar10c_benign_tent": {
-      "description": "Benign (i.i.d.) streams under TENT (Adam lr 5e-3, batch 128), one corruption type per stream, model reset per stream. Score = mean over streams. Visible slice: 7 corruption types including Gaussian noise (the paper's hyperparameter-search corruption); hidden test: the other 8 types (shot, impulse, motion, zoom, frost, fog, contrast, pixelate). results = paper Table 3 (CIFAR-10-C, ResNet-50, TENT lr 1e-3) averaged over those 8 held-out types (context, not targets).",
+      "description": "Benign (i.i.d.) streams under TENT (Adam lr 5e-3, batch 128), one corruption type per stream, model reset per stream. Score = mean over streams. Visible slice: 7 corruption types including Gaussian noise (the paper's hyperparameter-search corruption); hidden test: the other 8 types (shot, impulse, motion, zoom, frost, fog, contrast, pixelate). _paper_results = paper Table 3 (CIFAR-10-C, ResNet-50, TENT lr 1e-3) averaged over those 8 held-out types (context, not targets). Visible and hidden image identities are disjoint; each benign stream traverses its 5,000-image pool twice in independent orders.",
       "weight": 0.5,
       "primary_metric": "ece_percent",
       "metrics": {
@@ -18,25 +18,34 @@
         },
         "correctness_auroc_percent": {
           "higher_is_better": true,
-          "coefficient": 0.3,
-          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim)."
+          "coefficient": 1.0,
+          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim). Coequal weight with calibration reflects the paper's instance-wise correctness-likelihood claim; prevents a marginal recalibration map from overwhelming a gain in per-instance discrimination."
         }
       },
       "results": {
-        "sicl": {
-          "type": "proposed",
-          "ece_percent": 3.355
+        "msp": {
+          "type": "baseline",
+          "ece_percent": 23.64097903533894,
+          "brier_score_percent": 29.41618533804342,
+          "correctness_auroc_percent": 67.79343036430522
         },
         "mc_dropout": {
           "type": "baseline",
-          "ece_percent": 10.71
+          "ece_percent": 23.395911612148183,
+          "brier_score_percent": 29.17747133389824,
+          "correctness_auroc_percent": 67.81808702943445
         },
         "vanilla_ts": {
           "type": "baseline",
-          "ece_percent": 17.17
+          "ece_percent": 21.316598429816906,
+          "brier_score_percent": 27.92778432675074,
+          "correctness_auroc_percent": 67.26239111929678
         },
-        "msp": {
-          "type": "baseline"
+        "sicl": {
+          "type": "proposed",
+          "ece_percent": 4.955372952291649,
+          "brier_score_percent": 17.233941958715615,
+          "correctness_auroc_percent": 76.92800417133236
         }
       },
       "_paper_results": {
@@ -194,10 +203,27 @@
           "transcal": 56.2,
           "accuracy_percent": 75.7
         }
+      },
+      "_paper_transcribed_results": {
+        "sicl": {
+          "type": "proposed",
+          "ece_percent": 3.355
+        },
+        "mc_dropout": {
+          "type": "baseline",
+          "ece_percent": 10.71
+        },
+        "vanilla_ts": {
+          "type": "baseline",
+          "ece_percent": 17.17
+        },
+        "msp": {
+          "type": "baseline"
+        }
       }
     },
     "cifar10c_dynamic_tent": {
-      "description": "Dynamic streams under TENT (Adam lr 5e-3, batch 128): corruption types arrive in temporally correlated blocks (Dirichlet mixture over types, block lengths 64-512), 10,000 images per stream, model reset per stream. Score = mean over streams. Visible slice: 2 streams over the 7 visible types; hidden test: 3 streams over the 8 held-out types. results = paper Table 2 (Dynamic, CIFAR-10-C, ResNet-50, TENT lr 1e-3; context, not targets).",
+      "description": "Dynamic streams under TENT (Adam lr 5e-3, batch 128): corruption types arrive in temporally correlated blocks (Dirichlet mixture over types, block lengths 64-512), 10,000 images per stream, model reset per stream. Score = mean over streams. Visible slice: 2 streams over the 7 visible types; hidden test: 3 streams over the 8 held-out types. _paper_results = paper Table 2 (Dynamic, CIFAR-10-C, ResNet-50, TENT lr 1e-3; context, not targets). Visible and hidden image identities are disjoint; each benign stream traverses its 5,000-image pool twice in independent orders.",
       "weight": 0.5,
       "primary_metric": "ece_percent",
       "metrics": {
@@ -213,25 +239,34 @@
         },
         "correctness_auroc_percent": {
           "higher_is_better": true,
-          "coefficient": 0.3,
-          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim)."
+          "coefficient": 1.0,
+          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim). Coequal weight with calibration reflects the paper's instance-wise correctness-likelihood claim; prevents a marginal recalibration map from overwhelming a gain in per-instance discrimination."
         }
       },
       "results": {
-        "sicl": {
-          "type": "proposed",
-          "ece_percent": 5.9
+        "msp": {
+          "type": "baseline",
+          "ece_percent": 31.91917860436264,
+          "brier_score_percent": 39.356189150135194,
+          "correctness_auroc_percent": 65.33299769311945
         },
         "mc_dropout": {
           "type": "baseline",
-          "ece_percent": 15.4
+          "ece_percent": 31.5808177042086,
+          "brier_score_percent": 38.990884908456614,
+          "correctness_auroc_percent": 65.40474741164142
         },
         "vanilla_ts": {
           "type": "baseline",
-          "ece_percent": 12.9
+          "ece_percent": 29.038926922386803,
+          "brier_score_percent": 37.19973644310488,
+          "correctness_auroc_percent": 64.96506276473146
         },
-        "msp": {
-          "type": "baseline"
+        "sicl": {
+          "type": "proposed",
+          "ece_percent": 6.2611159317851905,
+          "brier_score_percent": 20.33289286761216,
+          "correctness_auroc_percent": 75.12889141684293
         }
       },
       "_paper_results": {
@@ -268,7 +303,25 @@
           "transcal": 47.3,
           "accuracy_percent": 68.6
         }
+      },
+      "_paper_transcribed_results": {
+        "sicl": {
+          "type": "proposed",
+          "ece_percent": 5.9
+        },
+        "mc_dropout": {
+          "type": "baseline",
+          "ece_percent": 15.4
+        },
+        "vanilla_ts": {
+          "type": "baseline",
+          "ece_percent": 12.9
+        },
+        "msp": {
+          "type": "baseline"
+        }
       }
     }
-  }
+  },
+  "_historical_setup_note": "Gym setup: CIFAR ResNet-18 source model (the paper's lightweight backbone, appendix D) trained 200 epochs with the paper's recipe; fixed online adaptation = TENT (entropy minimisation of BatchNorm affine parameters, Adam, batch 128, one step per batch) at lr 5e-3; CIFAR-10-C severity 5; 10,000-image streams; cumulative online ECE with 15 bins (paper appendix C.1). Adaptation rate: the paper runs TENT at lr 1e-3 (appendix C.4). On this backbone that rate produces none of the overconfidence growth the paper reports for TENT (Section 4.2, Fig. 2c-d; first vs last 1,000 Gaussian-noise samples: softmax ECE 21.5 -> 20.5), and a static 2-constant recalibration of softmax fitted on labelled visible corruptions beat every estimator on the hidden test. At 5e-3 (the paper's EATA learning rate for CIFAR-10-C) the growth appears (27.5 -> 52.2), and the regime matches the paper's own ResNet-101/TENT row in Table 2 (accuracy 68.4%, MC Dropout 25.9% ECE, SICL 6.6%); see redteam/hardening/regime_analysis/RESULTS.md. All methods share the adapted model's predictions (as in the paper, where one accuracy row is shared by all calibration methods), so accuracy is reported in each experiment's _meta, not scored. The ranked reference is the gym's own measurement (scoring/scores_test.json, key sicl). `results` hold the paper's ResNet-50/TENT (lr 1e-3) numbers for the closest setting; they are not on the gym's backbone or adaptation rate, so they are context, not targets. Other paper values are kept verbatim under _paper_results. Active results are gym measurements from the frozen reference run; the transcribed paper values are preserved under _paper_transcribed_results and _paper_results. Visible/hidden image identities are disjoint (5,000 each); each 10,000-step benign stream consists of two independent permutations of its image pool. Sensitivity is selected across the visible development slice, a disclosed departure from Gaussian-only search. Neither the adaptation rate nor sensitivity was selected to match a paper number."
 }

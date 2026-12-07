@@ -51,7 +51,7 @@ class SICLEstimator:
         feature = model.forward_until(images, self.layer)
         mu = feature.mean(dim=(2, 3), keepdim=True)
         sigma = feature.var(dim=(2, 3), keepdim=True, unbiased=False).add(1e-6).sqrt()
-        delta = mu.flatten(1).std(dim=0, unbiased=False).view(1, -1, 1, 1).clamp_min(1e-4)
+        delta = mu.flatten(1).std(dim=0, unbiased=False).view(1, -1, 1, 1)
         whitened = (feature - mu) / sigma
         white_std = whitened.var(dim=(2, 3), keepdim=True, unbiased=False).add(1e-6).sqrt()
 
@@ -64,7 +64,7 @@ class SICLEstimator:
             eps_content = torch.randn(feature.shape, generator=gen, device=images.device)
 
             mu_p = mu + delta * eps_mu if self.perturb in ("both", "mu") else mu
-            sigma_p = (sigma + delta * eps_sigma).clamp_min(1e-4) if self.perturb in ("both", "sigma") else sigma
+            sigma_p = (sigma + delta * eps_sigma) if self.perturb in ("both", "sigma") else sigma
             logits = model.forward_from(sigma_p * whitened + mu_p, self.layer)
             if self.soft:
                 style += logits.softmax(1).gather(1, pred[:, None]).squeeze(1)

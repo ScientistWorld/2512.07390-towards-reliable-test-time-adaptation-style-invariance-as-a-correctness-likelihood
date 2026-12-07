@@ -29,7 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-GRID = (8.0, 12.0, 16.0, 24.0, 32.0, 48.0, 64.0)   # n < 8 is worse on every visible stream (job 4 log)
+GRID = (3.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0, 64.0)   # includes the paper setting (n=3)
 ENTRY = "method.sicl:SICLEstimator"
 
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Visible-slice evaluator.  With no arguments it scores every method on disk
-# (every outputs/<name>/estimator.json) plus the evaluator-owned baselines on
+# (every non-reserved outputs/<name>/ directory) plus the evaluator-owned baselines on
 # the visible target streams and writes scoring/scores_train.json.
 # Optional: --methods a,b (subset of registered methods), --streams s1,s2.
 # Per-sample confidences, predictions and labels of the visible streams are

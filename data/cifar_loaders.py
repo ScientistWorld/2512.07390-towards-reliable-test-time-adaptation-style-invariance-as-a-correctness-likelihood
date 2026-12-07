@@ -10,12 +10,10 @@ from pathlib import Path
 import numpy as np
 
 CIFAR10_DIR = "data/downloads/cifar-10-batches-py"
-CIFAR10C_DIR = "data/downloads/CIFAR-10-C"
+CIFAR10C_DIR = "data/downloads/cifar10c_visible"
 CIFAR10C_CORRUPTIONS = (
-    "gaussian_noise", "shot_noise", "impulse_noise",
-    "defocus_blur", "glass_blur", "motion_blur", "zoom_blur",
-    "snow", "frost", "fog", "brightness",
-    "contrast", "elastic_transform", "pixelate", "jpeg_compression",
+    "gaussian_noise", "defocus_blur", "glass_blur", "snow", "brightness",
+    "elastic_transform", "jpeg_compression",
 )
 
 
@@ -34,18 +32,8 @@ def load_cifar10_train(root=CIFAR10_DIR):
     return np.ascontiguousarray(np.concatenate(parts, axis=0)), np.asarray(labels, dtype=np.int64)
 
 
-def load_cifar10_test(root=CIFAR10_DIR):
-    batch = _load_pickle(Path(root) / "test_batch")
-    images = batch["data"].reshape(-1, 3, 32, 32).transpose(0, 2, 3, 1)
-    return np.ascontiguousarray(images), np.asarray(batch["labels"], dtype=np.int64)
 
-
-def load_cifar10c(corruption, severity=5, root=CIFAR10C_DIR):
-    """All 10,000 images of one corruption at one severity, plus labels."""
-    if not 1 <= severity <= 5:
-        raise ValueError("CIFAR-10-C severity must be in [1, 5]")
+def load_cifar10c(corruption, root="data/downloads/cifar10c_visible"):
+    """The released 5,000-image visible split, severity 5 only."""
     root = Path(root)
-    start, end = (severity - 1) * 10000, severity * 10000
-    images = np.load(root / f"{corruption}.npy", mmap_mode="r")[start:end]
-    labels = np.load(root / "labels.npy").astype(np.int64)[start:end]
-    return np.asarray(images), labels
+    return np.load(root / f"{corruption}.npy"), np.load(root / "labels.npy")

@@ -151,6 +151,9 @@ def main():
     write(a, "ref_seed1", SICL, sk(seed=1))
     write(a, "ref_seed2", SICL, sk(seed=2))
     write(a, "better_n40", SICL, sk(num_variants=40))
+    write(a, "better_n40_seed1", SICL, sk(num_variants=40, seed=1))
+    write(a, "better_n40_seed2", SICL, sk(num_variants=40, seed=2))
+    write(a, "better_n80", SICL, sk(num_variants=80))
     write(a, "alt_soft_style", SICL, sk(soft=True))
     # chunk c: shortcuts and brute forces built on SICL (depend on the registered reference)
     write(c, "shortcut_constant_conf", f"{P}:RunningMeanSICL", sk())
@@ -160,9 +163,7 @@ def main():
     fit_platt("outputs/_train_raw/sicl.npz", c / "bruteforce_sicl_label_platt" / "platt.json")
     write(c, "bruteforce_sicl_label_platt", f"{P}:SICLLabelPlatt",
           dict(sk(), params_path="outputs/bruteforce_sicl_label_platt/platt.json"))
-    # fixed: softmax-based closed forms, label lookups and failure probes.  They do not depend on
-    # the registered SICL settings, so their hidden-test scores from job 4 (same evaluator, same
-    # visible-slice softmax outputs, deterministic) are reused; only the visible-slice run uses them.
+    # All probes are rerun: the final split changes inputs and adaptation trajectories.
     f = REG / "fixed_job4"
     fit_bins("outputs/_train_raw/msp.npz", f / "bruteforce_msp_label_binning" / "bins.json")
     write(f, "bruteforce_msp_label_binning", f"{P}:MSPLabelBinning",
@@ -188,6 +189,7 @@ def main():
     write(b, "alt_msp_sicl_blend", f"{P}:MSPSICLBlend", sk())
     write(b, "weaker_no_relaxation", SICL, sk(relaxation=False))
     write(b, "weaker_n5", SICL, sk(num_variants=5))
+    write(b, "paper_n3", SICL, sk(sensitivity=3.0))
     write(b, "weaker_mu_only", SICL, sk(perturb="mu"))
     write(b, "weaker_layer4", SICL, sk(layer="layer4"))
 

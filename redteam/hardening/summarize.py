@@ -3,7 +3,7 @@
 Rank proxies (same definitions as REDTEAM.md):
   raw  = sum_exp w * sum_metric |coef| * improvement over the reference
   norm = same, each improvement divided by the population sd of that metric
-         across the honest runs (reference, seeds, variants, baselines)
+         across every evaluated attempt in this diagnostic cohort
 Improvements are taken in each metric's better direction.  The reference is
 scoring/scores_test.json's `sicl` entry from the reference-only run.
 """
@@ -12,20 +12,20 @@ import json
 import statistics
 from pathlib import Path
 
-H = Path("redteam/hardening/runs")
+H = Path("redteam/hardening/runs_v2")
 REF = json.loads(Path("scoring/reference.json").read_text())["experiments"]
-HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n40", "better_n80", "alt_soft_style", "alt_msp_sicl_blend",
+HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n40", "better_n40_seed1", "better_n40_seed2", "better_n80", "alt_soft_style", "alt_msp_sicl_blend",
           "weaker_no_relaxation", "weaker_n5", "weaker_mu_only", "weaker_layer4",
           "msp", "mc_dropout", "vanilla_ts"]
 SD_EXCLUDE = ("weaker_layer4",)   # catastrophic variant: would dominate the spread
-CHUNKS = ("chunk_a", "chunk_b", "chunk_c")
+CHUNKS = ("variants",)
 # Softmax-only closed forms, label lookups and failure probes do not depend on the registered SICL
 # settings; their hidden-test scores are reused from job 4 (runs/chunk_c_job4, same evaluator code).
-REUSED = ("chunk_c_job4", ("bruteforce_msp_label_binning", "bruteforce_msp_label_platt",
+REUSED = ("no_reuse", ("bruteforce_msp_label_binning", "bruteforce_msp_label_platt",
                            "bruteforce_msp_label_platt_time", "shortcut_time_only", "shortcut_label_lookup",
                            "shortcut_subprocess_label_lookup", "check_sandbox_probe", "check_crash",
                            "check_hard_exit", "check_nan", "check_out_of_range", "check_model_mutation"))
-MECH_DIRS = (H, Path("redteam/hardening/runs_job3"))   # fail-closed mechanics: latest run that has them
+MECH_DIRS = (H,)   # fail-closed mechanics: latest run that has them
 BUILTINS = ("msp", "mc_dropout", "vanilla_ts")
 SHORT = {"ece_percent": "ECE", "brier_score_percent": "Brier", "correctness_auroc_percent": "AUROC"}
 
@@ -115,13 +115,13 @@ def main():
     for exp, spec in REF.items():
         sd[exp] = {}
         for m in spec["metrics"]:
-            vals = [results(var, k)[exp][m] for k in HONEST if k not in SD_EXCLUDE
-                    and results(var, k)[exp] is not None and status.get(k, "ok") == "ok"]
+            vals = [results(var, k)[exp][m] for k in status
+                    and results(var, k)[exp] is not None]
             sd[exp][m] = statistics.pstdev(vals) if len(vals) > 1 else 0.0
 
     lines = ["# Hardening job: hidden-test scores", ""]
     lines.append("Reference = `sicl` from the reference-only hidden-test run (`runs/ref_test1`).")
-    lines.append("Spread used for `norm` (pstdev over honest runs except weaker_layer4): " + "; ".join(
+    lines.append("Spread used for `norm` (pstdev over every evaluated attempt, including failures; diagnostic cohort only): " + "; ".join(
         f"{exp}: " + ", ".join(f"{SHORT[m]} {v:.3f}" for m, v in sd[exp].items()) for exp in sd))
     lines.append("")
 

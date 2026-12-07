@@ -20,6 +20,6 @@ if [ ! -e data/backbone/resnet18_c10.pt ]; then
 fi
 
 python -m method.register_sicl "$@"
-bash scripts/evaluate.sh
 bash scripts/evaluate_train.sh
+cp scoring/scores_train.json scoring/scores.json
 bash scripts/evaluate_test.sh

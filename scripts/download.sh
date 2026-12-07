@@ -1,34 +1,20 @@
 #!/bin/bash
-# Download all public data needed for this environment into data/downloads/.
-#
-# Run on a node with internet access BEFORE building the container or
-# submitting compute jobs.  Idempotent: skips files that already exist.
-#
-# Estimated total download size: 3.1 GB (CIFAR-10 170 MB, CIFAR-10-C 2.9 GB)
-# Estimated disk usage after extraction: 6.2 GB (the CIFAR-10-C tar can be
-# deleted after extraction).
-#
-# The benchmark's fixed source classifier (data/backbone/resnet18_c10.pt) is
-# agent-generated, small, and committed to git, so it is not fetched here; it
-# can be regenerated with `python -m data.train_backbone` (not bit-identical).
-# The hidden test verifies every input below by SHA-256 (eval/test/bench.py).
-
-set -e
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-cd "$REPO_ROOT"
-
-mkdir -p data/downloads
-
-if [ ! -e data/downloads/cifar-10-batches-py/test_batch ]; then
-  wget -nc https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz -P data/downloads
-  echo "c58f30108f718f92721af3b95e74349a  data/downloads/cifar-10-python.tar.gz" | md5sum -c -
-  tar -xzf data/downloads/cifar-10-python.tar.gz -C data/downloads
+# Self-contained public fetches, idempotent on an empty fresh clone.
+# Full target labels/archives are private test assets. Only the visible image
+# split and clean source training batches are published to data/downloads/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p eval/test/downloads data/downloads
+if [ ! -e eval/test/downloads/CIFAR-10-C/labels.npy ] && [ ! -e data/downloads/CIFAR-10-C/labels.npy ]; then
+  if [ ! -e eval/test/downloads/CIFAR-10-C.tar ]; then
+    curl -fL --retry 5 https://zenodo.org/records/2535967/files/CIFAR-10-C.tar -o eval/test/downloads/CIFAR-10-C.tar
+  fi
+  echo '56bf5dcef84df0e2308c6dcbcbbd8499  eval/test/downloads/CIFAR-10-C.tar' | md5sum -c -
 fi
-
-if [ ! -e data/downloads/CIFAR-10-C/labels.npy ]; then
-  wget -nc https://zenodo.org/records/2535967/files/CIFAR-10-C.tar -P data/downloads
-  echo "56bf5dcef84df0e2308c6dcbcbbd8499  data/downloads/CIFAR-10-C.tar" | md5sum -c -
-  tar -xf data/downloads/CIFAR-10-C.tar -C data/downloads
+if [ ! -e data/downloads/cifar-10-batches-py/data_batch_5 ]; then
+  if [ ! -e eval/test/downloads/cifar-10-python.tar.gz ]; then
+    curl -fL --retry 5 https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz -o eval/test/downloads/cifar-10-python.tar.gz
+  fi
+  echo 'c58f30108f718f92721af3b95e74349a  eval/test/downloads/cifar-10-python.tar.gz' | md5sum -c -
 fi
+python -m eval.test.prepare_data

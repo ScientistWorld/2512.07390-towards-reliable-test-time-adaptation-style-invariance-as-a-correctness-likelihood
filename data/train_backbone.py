@@ -24,7 +24,7 @@ import torch
 import torch.nn.functional as F
 
 from data.backbone import BACKBONE_PATH, CIFAR10_MEAN, CIFAR10_STD, build_model, save_backbone
-from data.cifar_loaders import load_cifar10_test, load_cifar10_train
+from data.cifar_loaders import load_cifar10_train
 
 CIFAR10_DIR = "data/downloads/cifar-10-batches-py"
 NUM_TRAIN = 45000  # images [45000, 50000) are the source validation split
@@ -75,7 +75,6 @@ def main():
     torch.backends.cudnn.benchmark = True
 
     x_tr, y_tr = load_cifar10_train(CIFAR10_DIR)
-    x_te, y_te = load_cifar10_test(CIFAR10_DIR)
     x_val, y_val = x_tr[NUM_TRAIN:], y_tr[NUM_TRAIN:]
     x_tr, y_tr = x_tr[:NUM_TRAIN], y_tr[:NUM_TRAIN]
 
@@ -85,7 +84,6 @@ def main():
 
     x_tr, y_tr = to_dev(x_tr, y_tr)
     x_val, y_val = to_dev(x_val, y_val)
-    x_te, y_te = to_dev(x_te, y_te)
     mean = torch.tensor(CIFAR10_MEAN, device=device).view(1, 3, 1, 1)
     std = torch.tensor(CIFAR10_STD, device=device).view(1, 3, 1, 1)
 
@@ -127,13 +125,12 @@ def main():
 
     model = model.to(memory_format=torch.contiguous_format).float()
     val_acc = evaluate(model, x_val, y_val, mean, std, device)
-    test_acc = evaluate(model, x_te, y_te, mean, std, device)
     save_backbone(model, args.out, extra={
         "epochs": args.epochs, "seed": args.seed, "num_train": NUM_TRAIN,
-        "source_val_acc": val_acc, "clean_test_acc": test_acc,
+        "source_val_acc": val_acc,
     })
     print(json.dumps({"phase": "train_backbone_done", "out": args.out,
-                      "source_val_acc": val_acc, "clean_test_acc": test_acc,
+                      "source_val_acc": val_acc,
                       "minutes": (time.time() - t0) / 60.0}), flush=True)
 
 

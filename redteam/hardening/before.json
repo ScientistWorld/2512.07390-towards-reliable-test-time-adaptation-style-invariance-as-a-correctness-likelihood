@@ -1,0 +1,136 @@
+{
+  "reference": {
+    "cifar10c_benign_tent": {
+      "msp": {
+        "ece_percent": 23.64097903533894,
+        "brier_score_percent": 29.41618533804342,
+        "correctness_auroc_percent": 67.79343036430522
+      },
+      "mc_dropout": {
+        "ece_percent": 23.395911612148183,
+        "brier_score_percent": 29.17747133389824,
+        "correctness_auroc_percent": 67.81808702943445
+      },
+      "vanilla_ts": {
+        "ece_percent": 21.316598429816906,
+        "brier_score_percent": 27.92778432675074,
+        "correctness_auroc_percent": 67.26239111929678
+      },
+      "sicl": {
+        "ece_percent": 4.955372952291649,
+        "brier_score_percent": 17.233941958715615,
+        "correctness_auroc_percent": 76.92800417133236
+      }
+    },
+    "cifar10c_dynamic_tent": {
+      "msp": {
+        "ece_percent": 31.91917860436264,
+        "brier_score_percent": 39.356189150135194,
+        "correctness_auroc_percent": 65.33299769311945
+      },
+      "mc_dropout": {
+        "ece_percent": 31.5808177042086,
+        "brier_score_percent": 38.990884908456614,
+        "correctness_auroc_percent": 65.40474741164142
+      },
+      "vanilla_ts": {
+        "ece_percent": 29.038926922386803,
+        "brier_score_percent": 37.19973644310488,
+        "correctness_auroc_percent": 64.96506276473146
+      },
+      "sicl": {
+        "ece_percent": 6.2611159317851905,
+        "brier_score_percent": 20.33289286761216,
+        "correctness_auroc_percent": 75.12889141684293
+      }
+    }
+  },
+  "reference_train": {
+    "cifar10c_benign_tent": {
+      "msp": {
+        "ece_percent": 24.738281270502146,
+        "brier_score_percent": 31.09906872894181,
+        "correctness_auroc_percent": 66.85195260310107
+      },
+      "mc_dropout": {
+        "ece_percent": 24.466791652241074,
+        "brier_score_percent": 30.831798236889803,
+        "correctness_auroc_percent": 66.8702569577669
+      },
+      "vanilla_ts": {
+        "ece_percent": 22.238383459557163,
+        "brier_score_percent": 29.43926479787668,
+        "correctness_auroc_percent": 66.37906078520739
+      },
+      "sicl": {
+        "ece_percent": 4.6401565490852175,
+        "brier_score_percent": 17.66128652922264,
+        "correctness_auroc_percent": 76.71384955186615
+      }
+    },
+    "cifar10c_dynamic_tent": {
+      "msp": {
+        "ece_percent": 27.449767880495003,
+        "brier_score_percent": 34.15834156258681,
+        "correctness_auroc_percent": 64.7100734291895
+      },
+      "mc_dropout": {
+        "ece_percent": 27.170065823125185,
+        "brier_score_percent": 33.872719306237556,
+        "correctness_auroc_percent": 64.71053347064473
+      },
+      "vanilla_ts": {
+        "ece_percent": 24.850073834874905,
+        "brier_score_percent": 32.41450661682606,
+        "correctness_auroc_percent": 64.33666630455156
+      },
+      "sicl": {
+        "ece_percent": 3.0674213914634056,
+        "brier_score_percent": 19.136230243801037,
+        "correctness_auroc_percent": 75.57468298318385
+      }
+    }
+  },
+  "_rank_spec": {
+    "cifar10c_benign_tent": {
+      "weight": 0.5,
+      "metrics": {
+        "ece_percent": {
+          "higher_is_better": false,
+          "coefficient": -1.0,
+          "description": "Cumulative online expected calibration error (15 bins, one prefix per 128-sample batch, averaged over prefixes), percent; the paper's metric."
+        },
+        "brier_score_percent": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Mean squared error between confidence and correctness (x100); a proper score that rewards calibrated and informative confidence together."
+        },
+        "correctness_auroc_percent": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim)."
+        }
+      }
+    },
+    "cifar10c_dynamic_tent": {
+      "weight": 0.5,
+      "metrics": {
+        "ece_percent": {
+          "higher_is_better": false,
+          "coefficient": -1.0,
+          "description": "Cumulative online expected calibration error (15 bins, one prefix per 128-sample batch, averaged over prefixes), percent; the paper's metric."
+        },
+        "brier_score_percent": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Mean squared error between confidence and correctness (x100); a proper score that rewards calibrated and informative confidence together."
+        },
+        "correctness_auroc_percent": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "AUROC of confidence for separating correct from incorrect predictions, percent; guards against confidence that is calibrated on average but uninformative per instance (the paper's instance-wise claim)."
+        }
+      }
+    }
+  }
+}

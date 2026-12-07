@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-CIFAR10C_DIR = Path("data/downloads/CIFAR-10-C")
+CIFAR10C_DIR = Path("data/downloads/cifar10c_visible")
 CIFAR10_DIR = Path("data/downloads/cifar-10-batches-py")
 BACKBONE_PATH = Path("data/backbone/resnet18_c10.pt")
 
@@ -28,7 +28,7 @@ ALL_CORRUPTIONS = (
 CORRUPTION_INDEX = {name: i for i, name in enumerate(ALL_CORRUPTIONS)}
 
 SEVERITY = 5
-IMAGES_PER_CORRUPTION = 10000
+IMAGES_PER_CORRUPTION = 5000
 STREAM_LENGTH = 10000
 BATCH_SIZE = 128          # online batch size; also the prefix step of cumulative ECE
 TENT_LR = 5e-3            # TENT (Adam, batch 128) at the paper's EATA CIFAR-10-C learning rate: at the paper's
@@ -68,7 +68,7 @@ METRICS = {
     "correctness_auroc_percent": (True, 0.0),
 }
 WORST = {name: worst for name, (_hib, worst) in METRICS.items()}
-MAX_PRED_MISMATCH = 0.005
+MAX_PRED_MISMATCH = 0.0
 
 
 # ----------------------------------------------------------------------------- streams
@@ -78,7 +78,7 @@ def stream_indices(stream_id):
     kind, corruptions, seed = STREAMS[stream_id]
     rng = np.random.default_rng(seed)
     if kind == "benign":
-        local = rng.permutation(IMAGES_PER_CORRUPTION)[:STREAM_LENGTH]
+        local = np.concatenate([rng.permutation(IMAGES_PER_CORRUPTION) for _ in range(2)])[:STREAM_LENGTH]
         corr = np.full(len(local), CORRUPTION_INDEX[corruptions[0]], dtype=np.int64)
         return corr, local.astype(np.int64)
     return dynamic_indices(corruptions, rng)
@@ -109,7 +109,7 @@ def dynamic_indices(corruptions, rng, length=STREAM_LENGTH, min_block=64, max_bl
 
 def build_stream(stream_id):
     corr, local = stream_indices(stream_id)
-    start = (SEVERITY - 1) * IMAGES_PER_CORRUPTION
+    start = 0
     images = np.empty((len(local), 32, 32, 3), dtype=np.uint8)
     for ci in np.unique(corr):
         mask = corr == ci
@@ -189,7 +189,7 @@ def check_confidences(conf, n):
     conf = conf.astype(np.float64)
     if not np.all(np.isfinite(conf)):
         raise ValueError("non-finite confidence")
-    if np.any(conf < -1e-6) or np.any(conf > 1.0 + 1e-6):
+    if np.any(conf < 0.0) or np.any(conf > 1.0):
         raise ValueError("confidence outside [0, 1]")
     return np.clip(conf, 0.0, 1.0)
 
@@ -220,6 +220,21 @@ def read_method_outputs(path, name, stream_ids, ref_preds):
 
 def score(stream_ids, labels, preds, confs, status):
     """Experiment -> {"_meta", "results"}; failed or missing methods get WORST."""
+    # Validate the complete run first, so failure cannot leave a good score in
+    # an easier experiment while omitting the failing experiment.
+    checked = {}
+    for name in status:
+        if status[name] != "ok":
+            continue
+        try:
+            vals = {sid: stream_metrics(preds[sid] == labels[sid], confs[name][sid])
+                    for sid in stream_ids}
+            if not all(math.isfinite(value) and 0.0 <= value <= 100.0
+                       for row in vals.values() for value in row.values()):
+                raise ValueError("impossible metric value")
+            checked[name] = vals
+        except (KeyError, TypeError, ValueError) as exc:
+            status[name] = f"failed: invalid complete run: {exc}"
     out = {}
     for exp, sids in EXPERIMENTS.items():
         sids = [s for s in sids if s in stream_ids]
@@ -231,7 +246,7 @@ def score(stream_ids, labels, preds, confs, status):
             if status[name] != "ok":
                 results[name] = dict(WORST)
                 continue
-            vals = [stream_metrics(preds[s] == labels[s], confs[name][s]) for s in sids]
+            vals = [checked[name][s] for s in sids]
             agg = {m: float(np.mean([v[m] for v in vals])) for m in METRICS}
             if not all(math.isfinite(v) for v in agg.values()):
                 agg = dict(WORST)

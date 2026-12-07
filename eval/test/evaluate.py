@@ -1,8 +1,8 @@
 """Hidden-test evaluator: scores every confidence estimator registered on disk.
 
 Run with no arguments (``bash scripts/evaluate_test.sh``).  Methods are
-discovered from ``outputs/<name>/estimator.json`` exactly as on the visible
-slice.  The hidden streams are built here, in memory, from SHA-256-verified
+discovered from non-reserved ``outputs/<name>/`` directories exactly as on the visible
+slice, including incomplete registries.  The hidden streams are built here, in memory, from SHA-256-verified
 inputs; each method runs in its own confined worker process that receives
 images only (eval/test/sandbox.py: it cannot read the label files, write to
 evaluator-owned directories or signal the evaluator).  Labels are read, after
@@ -35,6 +35,7 @@ from eval.test import sandbox
 OUTPUT = Path("scoring/scores_test.json")
 REGISTRY = Path("outputs")
 LOG_DIR = Path("outputs/_test_logs")
+RAW_DIR = Path("eval/test/results/latest")
 # No wall-clock limit anywhere in a method's path, so no score depends on machine load.  A
 # method that never returns leaves the provisional all-worst entry in place (fail-closed).
 
@@ -42,11 +43,14 @@ LOG_DIR = Path("outputs/_test_logs")
 def discover():
     """Registered methods, the ranked slot(s) first, then the rest in name order."""
     found = {}
-    for spec in sorted(REGISTRY.glob("*/estimator.json")):
-        name = spec.parent.name
+    for directory in sorted(REGISTRY.iterdir()) if REGISTRY.exists() else []:
+        if not directory.is_dir():
+            continue
+        name = directory.name
         if name.startswith(("_", ".")) or name in core.BUILTIN_METHODS:
             continue
-        found[name] = spec
+        # An incomplete/legacy submission is a failed method, never an omitted one.
+        found[name] = directory / "estimator.json"
     first = [n for n in core.REQUIRED_METHODS if n in found]
     return {n: found[n] for n in first + [n for n in found if n not in first]}
 
@@ -118,6 +122,8 @@ def evaluate():
     status = {n: "pending: not scored yet" for n in names}
     write(worst_experiments(names, "pending"), status)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(RAW_DIR, ignore_errors=True)
+    RAW_DIR.mkdir(parents=True)
     Path("tmp").mkdir(exist_ok=True)  # container /tmp is a small tmpfs
     tmp = Path(tempfile.mkdtemp(prefix="sicl_test_streams_", dir="tmp")).resolve()
     try:
@@ -130,6 +136,7 @@ def evaluate():
         if rc != 0:
             raise RuntimeError(f"evaluator baseline worker failed ({rc})")
         raw = np.load(tmp / "builtins.npz")
+        shutil.copy2(tmp / "builtins.npz", RAW_DIR / "builtins.npz")
         preds = {sid: np.array(raw[f"pred__{sid}"]) for sid in stream_ids}
         confs, seconds = {}, {"builtins": round(secs, 1)}
         for name in core.BUILTIN_METHODS:
@@ -152,8 +159,14 @@ def evaluate():
             else:
                 confs[name], reason = core.read_method_outputs(out, name, stream_ids, preds)
                 status[name] = "ok" if reason is None else f"failed: {reason}"
+            if status[name] == "ok":
+                shutil.copy2(out, RAW_DIR / f"method_{name}.npz")
             print(f"[evaluate_test] {name}: {status[name]} ({secs:.0f}s)", flush=True)
             experiments = score_now(stream_ids, preds, confs, status, seconds)
+        # Private diagnostic outputs support paired checks without rerunning a method.
+        # Answers are never put in the worker's input directory.
+        np.savez_compressed(RAW_DIR / "answers.npz",
+                            **{sid: core.stream_labels(sid) for sid in stream_ids})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

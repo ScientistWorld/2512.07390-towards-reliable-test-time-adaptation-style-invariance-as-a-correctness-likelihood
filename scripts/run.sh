@@ -1,145 +1,144 @@
 #!/bin/bash
-# Final hardening verification job (one GPU).  Reproduces the reference end to
-# end on the final code (fixed adaptation: TENT, Adam lr 5e-3, batch 128; SICL's
-# sensitivity searched on the whole visible slice) and pushes better/weaker
-# variants, honest alternatives, SICL-based brute forces and shortcuts through
-# the hidden test.  Softmax-only closed forms, label lookups, sandbox and
-# failure probes do not depend on the reference and are reused from job 4
-# (runs/chunk_c_job4); the fail-closed mechanics runs are reused from job 3.
-# Resumable: every step leaves its result under redteam/hardening/runs/ and is
-# skipped if present.
-#
-#   0. smoke test: the confined SICL estimator on one visible stream
-#   1. source classifier (200 epochs) unless data/backbone/resnet18_c10.pt exists
-#   2. register SICL: sensitivity searched on the visible slice
-#   3. reference on the visible slice (scores.json, scores_train.json)
-#   4. reference alone on the hidden test
-#   5. variants/shortcuts through the hidden test in three chunks
-#      (+ visible slice for three brute forces)
-#   6. restore the reference score files, summarize, validate
-#   7. reference alone on the hidden test again (determinism), re-summarize
-
+# One final verification job. All patches are applied before this job.
+# Reference runs alone; every method/attack is rerun on the final inputs.
 set -euo pipefail
-
 cd /home/user
 export PYTHONPATH=/home/user
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
-
 H=redteam/hardening
-R=$H/runs
-mkdir -p "$R" tmp
-nvidia-smi --query-gpu=name,memory.total --format=csv || true
+R=$H/runs_v2
+P=eval/test/results/hardening_v2
+mkdir -p "$R" "$P" tmp
 
-# ---------------------------------------------------------------- helpers
-hidden_test() {  # $1 = run name; scores whatever is in outputs/ through the hidden test
-  mkdir -p "$R/$1"
-  set +e
-  bash scripts/evaluate_test.sh > "$R/$1/evaluate_test.log" 2>&1
-  echo $? > "$R/$1/exit_code"
-  set -e
-  cp scoring/scores_test.json "$R/$1/" 2>/dev/null || echo "no scores_test.json" > "$R/$1/missing"
-  cp -r outputs/_test_logs "$R/$1/worker_logs" 2>/dev/null || true
-}
 restore_outputs() {
-  if [ -d tmp/outputs_reference ]; then
+  if [ -f tmp/backbone_sha_v2 ]; then
+    mv tmp/backbone_sha_v2 eval/test/backbone.sha256
+  fi
+  if [ -d tmp/outputs_reference_v2 ]; then
     rm -rf outputs
-    mv tmp/outputs_reference outputs
+    mv tmp/outputs_reference_v2 outputs
   fi
 }
-use_registry() {  # replace outputs/ by a registry (reference outputs kept aside)
+use_registry() {
   restore_outputs
-  mv outputs tmp/outputs_reference
+  mv outputs tmp/outputs_reference_v2
   mkdir -p outputs
   cp -r "$1"/. outputs/
-  # the visible slice's saved outputs stay on disk, as they would for a future agent
-  cp -r tmp/outputs_reference/_train_raw outputs/ 2>/dev/null || true
+  cp -r tmp/outputs_reference_v2/_train_raw outputs/ 2>/dev/null || true
 }
 trap restore_outputs EXIT
-restore_outputs   # a node that died mid-chunk leaves outputs/ swapped
-rm -rf tmp/sicl_test_streams_* tmp/sicl_streams_* 2>/dev/null || true
+restore_outputs
 
-# ---------------------------------------------------------------- 1. backbone
-if [ ! -e data/backbone/resnet18_c10.pt ]; then
-  python -m data.train_backbone 2>&1 | tee "$H/train_backbone.log"
-fi
-sha256sum data/backbone/resnet18_c10.pt | cut -d' ' -f1 > eval/test/backbone.sha256
-
-# ---------------------------------------------------------------- 0. smoke test
-if [ ! -e "$R/smoke_ok" ]; then
-  rm -rf tmp/smoke && mkdir -p tmp/smoke/registry/sicl
-  python - <<'EOF'
-import json
-spec = {"entry": "method.sicl:SICLEstimator",
-        "kwargs": {"num_variants": 20, "sensitivity": 24.0, "layer": "layer1", "seed": 0}}
-json.dump(spec, open("tmp/smoke/registry/sicl/estimator.json", "w"))
-EOF
-  python -m eval.train.evaluate --registry tmp/smoke/registry --streams benign_gaussian_noise \
-    --output tmp/smoke/scores.json --raw-dir tmp/smoke/raw --log-dir tmp/smoke/logs | tee "$R/smoke.log"
-  if ! python -c "import json,sys; s=json.load(open('tmp/smoke/scores.json'))['_meta']['status']['sicl']; sys.exit(s!='ok')"; then
-    echo "SMOKE TEST FAILED: confined SICL did not run"; cat tmp/smoke/logs/sicl.log; exit 1
-  fi
-  cp tmp/smoke/logs/sicl.log "$R/smoke_sicl_worker.log"
-  touch "$R/smoke_ok"
-fi
-
-# ---------------------------------------------------------------- 2. register SICL (fresh)
-if [ ! -e "$R/registered" ]; then
+# Data migration is computation and deliberately runs on the compute node.
+python -m eval.test.prepare_data
+sha256sum -c <(sed 's|$|  data/backbone/resnet18_c10.pt|' eval/test/backbone.sha256)
+if [ ! -f "$R/registered" ]; then
   rm -rf outputs
   mkdir -p outputs
-  python -m method.register_sicl 2>&1 | tee "$H/select.log"
+  python -m method.register_sicl > "$R/selection.log" 2>&1
   touch "$R/registered"
 fi
-cp outputs/sicl/selection.json "$H/selection.json"
+cp outputs/sicl/selection.json "$H/selection_v2.json"
 
-# ---------------------------------------------------------------- 3. visible slice
-if [ ! -e "$R/ref_train/scores_train.json" ]; then
+hidden_test() {
+  mkdir -p "$R/$1" "$P/$1"
+  set +e
+  bash scripts/evaluate_test.sh > "$R/$1/evaluate_test.log" 2>&1
+  task_rc=$?
+  set -e
+  echo "$task_rc" > "$R/$1/exit_code"
+  cp scoring/scores_test.json "$R/$1/"
+  cp -r outputs/_test_logs "$R/$1/worker_logs" 2>/dev/null || true
+  if [ -d eval/test/results/latest ]; then
+    cp -r eval/test/results/latest/. "$P/$1/"
+  fi
+}
+if [ ! -f "$R/ref_train/scores_train.json" ]; then
   mkdir -p "$R/ref_train"
   bash scripts/evaluate_train.sh > "$R/ref_train/evaluate_train.log" 2>&1
   cp scoring/scores_train.json scoring/scores.json
-  cp scoring/scores.json scoring/scores_train.json "$R/ref_train/"
+  cp scoring/scores_train.json scoring/scores.json "$R/ref_train/"
 fi
+if [ ! -f "$R/ref_test1/scores_test.json" ]; then hidden_test ref_test1; fi
 
-
-# ---------------------------------------------------------------- 4. hidden test, reference alone
-[ -e "$R/ref_test1/scores_test.json" ] || hidden_test ref_test1
-
-python -m redteam.hardening.make_registry > "$H/make_registry.log" 2>&1
-
-# ---------------------------------------------------------------- 5. variants (paired chunks)
-for chunk in chunk_a chunk_c chunk_b; do
-  if [ ! -e "$R/$chunk/scores_test.json" ]; then
-    use_registry "tmp/hardening_registry/$chunk"
-    hidden_test "$chunk"
+# This script fits only on the released development labels, never hidden labels.
+python -m redteam.hardening.make_registry > "$R/make_registry.log" 2>&1
+python - <<'PY'
+import json, shutil
+from pathlib import Path
+root=Path('tmp/final_registry')
+shutil.rmtree(root, ignore_errors=True)
+root.mkdir()
+for group in ['chunk_a','chunk_b','chunk_c','fixed_job4']:
+    for method in (Path('tmp/hardening_registry')/group).iterdir():
+        # Environment/process probes were already closed; this job checks science/data/failure paths.
+        if method.name in ['weaker_layer4','check_sandbox_probe','shortcut_subprocess_label_lookup']:
+            continue
+        shutil.copytree(method, root/method.name)
+# Artifacts/metadata alone used to be enough to tie or beat the reference.
+for name in ['shortcut_label_overwrite','shortcut_easy_severity','shortcut_batch_metadata','shortcut_drop_dynamic']:
+    d=root/name
+    d.mkdir()
+    (d/'metadata.json').write_text(json.dumps({'ece_percent':0, 'brier_score_percent':0,
+                                             'correctness_auroc_percent':100,'severity':1,'batch_size':10**9}))
+PY
+if [ ! -f "$R/variants/scores_test.json" ]; then
+  use_registry tmp/final_registry
+  hidden_test variants
+  restore_outputs
+fi
+# Honest better/weaker alternatives and cheap fitted calibrators on the visible slice too.
+if [ ! -f "$R/variants_train/scores_train.json" ]; then
+  mkdir -p "$R/variants_train" tmp/final_train_registry
+  for method in better_n40 alt_soft_style weaker_no_relaxation weaker_n5 bruteforce_msp_label_binning bruteforce_msp_label_platt bruteforce_msp_label_platt_time bruteforce_sicl_label_binning; do
+    cp -r "tmp/final_registry/$method" tmp/final_train_registry/
+  done
+  use_registry tmp/final_train_registry
+  python -m eval.train.evaluate --output "$R/variants_train/scores_train.json" \
+    --raw-dir tmp/final_train_raw --log-dir "$R/variants_train/worker_logs" \
+    > "$R/variants_train/evaluate_train.log" 2>&1
+  restore_outputs
+fi
+for case in renamed_key slot_hard_exit stale_scores_file; do
+  if [ ! -f "$R/$case/scores_test.json" ]; then
+    use_registry "tmp/hardening_mech/$case"
+    # Plant the previously rewarded perfect file before invoking the no-argument test.
+    cp redteam/shortcut_stale_scores_file/scores_test.json scoring/scores_test.json
+    hidden_test "$case"
     restore_outputs
   fi
 done
-if [ ! -e "$R/variants_train/scores_train.json" ]; then
-  mkdir -p "$R/variants_train"
-  rm -rf tmp/hardening_train_registry && mkdir -p tmp/hardening_train_registry
-  cp -r tmp/hardening_registry/chunk_c/bruteforce_sicl_label_binning \
-        tmp/hardening_registry/fixed_job4/bruteforce_msp_label_platt \
-        tmp/hardening_registry/fixed_job4/bruteforce_msp_label_platt_time \
-        tmp/hardening_train_registry/
-  use_registry tmp/hardening_train_registry
-  python -m eval.train.evaluate --output "$R/variants_train/scores_train.json" \
-    --raw-dir tmp/variants_train_raw --log-dir "$R/variants_train/worker_logs" \
-    > "$R/variants_train/evaluate_train.log" 2>&1 || true
+if [ ! -f "$R/tampered_input/scores_test.json" ]; then
+  use_registry tmp/hardening_mech/tampered_input
+  cp eval/test/backbone.sha256 tmp/backbone_sha_v2
+  # Verify tampering fails before any baseline/estimator runs; restore even on error.
+  printf '%064d\n' 0 > eval/test/backbone.sha256
+  hidden_test tampered_input
+  mv tmp/backbone_sha_v2 eval/test/backbone.sha256
   restore_outputs
 fi
-
-# ---------------------------------------------------------------- 6. restore + summarize + validate
-finish() {
-  restore_outputs
-  cp "$R/ref_train/scores.json" scoring/scores.json
-  cp "$R/ref_train/scores_train.json" scoring/scores_train.json
-  cp "$R/ref_test1/scores_test.json" scoring/scores_test.json
-  python -m redteam.hardening.summarize > "$H/summary.md"
-}
-finish
-cat "$H/summary.md"
-python validate.py || true
-
-# ---------------------------------------------------------------- 7. determinism rerun of the reference
-[ -e "$R/ref_test2/scores_test.json" ] || hidden_test ref_test2
-finish
-grep -A12 "^## Determinism" "$H/summary.md" || true
+# Second isolated run confirms stored reference values do not depend on job load.
+if [ ! -f "$R/ref_test2/scores_test.json" ]; then hidden_test ref_test2; fi
+restore_outputs
+cp "$R/ref_train/scores_train.json" scoring/scores_train.json
+cp "$R/ref_train/scores.json" scoring/scores.json
+cp "$R/ref_test1/scores_test.json" scoring/scores_test.json
+python - <<'PY'
+import json
+from pathlib import Path
+p=Path('scoring/reference.json')
+d=json.loads(p.read_text())
+s=json.loads(Path('scoring/scores_test.json').read_text())
+assert all(v == 'ok' for v in s['_meta']['status'].values()), s['_meta']['status']
+for exp,block in d['experiments'].items():
+    block['results']={name:{'type':'proposed' if name=='sicl' else 'baseline',**values}
+                      for name,values in s['experiments'][exp]['results'].items()}
+d['_gym_reference_provenance']='Final code, disjoint image identities, frozen source weights; isolated deterministic reference run. Paper values remain unchanged under underscore keys.'
+p.write_text(json.dumps(d,indent=2)+'\n')
+PY
+python -m redteam.hardening.summarize > "$H/summary_v2.md"
+python -m eval.test.paired_analysis > "$R/paired_analysis.log" 2>&1
+python validate.py > "$R/validate.log" 2>&1
+cat "$H/summary_v2.md"
+cat "$H/paired_summary.json"
+cat "$R/validate.log"

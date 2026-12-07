@@ -1,3 +1,5 @@
+> Historical report from an earlier gym design. The final online-estimator interface, private split, scoring and verification are described in [HARDENING.md](HARDENING.md) and [briefing/evaluation.md](briefing/evaluation.md). Statements below about saved prediction artifacts or old metrics do not describe the final gym.
+
 # Train/Test Evaluation Design Notes
 
 ## Checks

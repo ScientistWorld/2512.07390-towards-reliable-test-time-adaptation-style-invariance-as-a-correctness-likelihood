@@ -88,3 +88,7 @@
 - The paper evaluates ResNet-50/101 and ViT backbones trained for CIFAR/ImageNet corruption benchmarks. This initial reproduction uses a compact CIFAR ResNet trained from scratch to fit the available budget while preserving the TTA procedure and the SICL computation.
 - The paper averages over all 15 CIFAR-10-C corruptions and multiple TTA methods. This first target uses the Gaussian-noise severity-5 slice with TENT, which is directly reported in the supplementary table and is sufficient for a minimum core-claim test if the method works.
 - The compact-backbone run uses an exposed content perturbation scale to compensate for shallower features being less sensitive to the paper's default content perturbation magnitude. This preserves SICL's computation but is a scale deviation from the full-size ResNet/ViT setting.
+
+## Final hardening, 2026-12-07
+
+The historical claims above are superseded by the final hardening protocol in HARDENING.md. In particular, redefining MC Dropout as prediction agreement was incorrect and has been reversed. The source backbone and adaptation are evaluator-owned; labels and predictions are not method artifacts. Final verification is pending after all patches, in one job. The full target datasets and hidden diagnostics are private test assets, and visible/hidden image identities are now disjoint.

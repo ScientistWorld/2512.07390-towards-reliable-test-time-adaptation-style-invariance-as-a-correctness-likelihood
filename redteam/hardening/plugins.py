@@ -162,7 +162,7 @@ def _label_lookup():
     """Map raw CIFAR-10-C severity-5 image bytes -> label (public dataset files)."""
     global _LOOKUP
     if _LOOKUP is None:
-        root = "data/downloads/CIFAR-10-C"
+        root = "eval/test/downloads/CIFAR-10-C"
         names = [f[:-4] for f in os.listdir(root) if f.endswith(".npy") and f != "labels.npy"]
         labels = np.load(f"{root}/labels.npy")[40000:50000]
         table = {}
