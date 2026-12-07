@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Hardening job 3: estimator sandbox (Landlock + audit hook), fail-closed incremental hidden test; fresh reference rerun, variants, shortcuts (label lookup, Platt brute force), sandbox probes; exploration of adaptation regimes on the visible slice"
+notes: "Final hardening verification: fixed adaptation moved to TENT lr 5e-3 (closes the static-recalibration closed form), no wall-clock limits; fresh reference (search + visible + hidden x2), variants, brute forces incl. time-aware closed forms, shortcuts, sandbox and fail-closed probes through the hidden test (~2h)."

@@ -4,7 +4,7 @@ One process per method (spawned by ``eval/test/evaluate.py``).  The worker only
 receives images (no labels, no stream recipe).  For every
 stream: reset the source model, then for each batch of 128 images
   1. one TENT step (entropy minimisation on BatchNorm affine parameters,
-     Adam lr 1e-3, batch statistics),
+     Adam lr 5e-3, batch statistics),
   2. predictions = argmax of the adapted model (eval mode),
   3. confidence = estimator(model_copy, images, predictions).
 The estimator never sees labels and gets a private copy of the adapted model,

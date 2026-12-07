@@ -31,7 +31,9 @@ SEVERITY = 5
 IMAGES_PER_CORRUPTION = 10000
 STREAM_LENGTH = 10000
 BATCH_SIZE = 128          # online batch size; also the prefix step of cumulative ECE
-TENT_LR = 1e-3            # official TENT CIFAR-10-C setting (Adam, lr 1e-3, batch 128)
+TENT_LR = 5e-3            # TENT (Adam, batch 128) at the paper's EATA CIFAR-10-C learning rate: at the paper's
+                          # TENT rate (1e-3) this ResNet-18 shows none of the overconfidence growth the paper
+                          # reports for TENT (Sec. 4.2); at 5e-3 it does (redteam/hardening/regime_analysis/)
 N_BINS = 15
 WORKER_SEED = 1234
 MC_DROPOUT_P = 0.3        # the backbone's trained dropout rate (paper: 0.3)

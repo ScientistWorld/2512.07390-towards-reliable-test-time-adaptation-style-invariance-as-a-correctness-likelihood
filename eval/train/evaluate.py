@@ -8,7 +8,7 @@ The evaluator builds the visible target streams, runs the fixed online
 adaptation once per method in a separate worker process, asks the estimator
 for a confidence per sample, and only then attaches the labels and computes
 the metrics.  The evaluator-owned baselines (msp, mc_dropout, vanilla_ts) are
-always scored; a method that crashes, times out or returns invalid confidences
+always scored; a method that crashes, exceeds the optional --timeout or returns invalid confidences
 gets the worst value of every metric, as does the ranked ``sicl`` slot when no
 estimator is registered under that name.
 
@@ -67,7 +67,8 @@ def main():
     p.add_argument("--streams", default="", help="comma-separated subset of stream ids")
     p.add_argument("--raw-dir", default="outputs/_train_raw")
     p.add_argument("--log-dir", default="outputs/_train_logs")
-    p.add_argument("--timeout", type=float, default=7200.0)
+    p.add_argument("--timeout", type=float, default=None,
+                   help="optional per-worker wall-clock limit in seconds (default: none, so scores never depend on machine load)")
     args = p.parse_args()
 
     stream_ids = [s for s in core.STREAMS if not args.streams or s in args.streams.split(",")]

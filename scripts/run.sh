@@ -1,9 +1,10 @@
 #!/bin/bash
-# Hardening verification job (one GPU).  Reproduces the reference end to end on
-# the final code and pushes better/weaker variants, honest alternatives,
-# shortcuts, sandbox probes and fail-closed probes through the hidden test.
-# Resumable: every step leaves its result under redteam/hardening/runs/ and is
-# skipped if present.
+# Final hardening verification job (one GPU).  Reproduces the reference end to
+# end on the final code (fixed adaptation: TENT, Adam lr 5e-3, batch 128) and
+# pushes better/weaker variants, honest alternatives, shortcuts (including the
+# closed forms that outranked the reference under lr 1e-3), sandbox probes and
+# fail-closed probes through the hidden test.  Resumable: every step leaves its
+# result under redteam/hardening/runs/ and is skipped if present.
 #
 #   0. smoke test: the confined SICL estimator on one visible stream
 #   1. source classifier (200 epochs) unless data/backbone/resnet18_c10.pt exists
@@ -14,7 +15,6 @@
 #      (+ visible slice for the brute forces and two variants)
 #   6. fail-closed mechanics runs
 #   7. reference alone on the hidden test again (determinism)
-#   7b. exploration: softmax vs SICL under other adaptation regimes (visible)
 #   8. restore the reference score files, summarize, validate
 
 set -euo pipefail
@@ -113,6 +113,7 @@ if [ ! -e "$R/variants_train/scores_train.json" ]; then
   rm -rf tmp/hardening_train_registry && mkdir -p tmp/hardening_train_registry
   cp -r tmp/hardening_registry/chunk_c/bruteforce_msp_label_binning tmp/hardening_registry/chunk_c/bruteforce_sicl_label_binning \
         tmp/hardening_registry/chunk_c/bruteforce_msp_label_platt tmp/hardening_registry/chunk_c/bruteforce_sicl_label_platt \
+        tmp/hardening_registry/chunk_c/bruteforce_msp_label_platt_time tmp/hardening_registry/chunk_c/shortcut_time_only \
         tmp/hardening_registry/chunk_b/alt_msp_sicl_blend tmp/hardening_registry/chunk_b/weaker_no_relaxation \
         tmp/hardening_registry/chunk_a/better_n40 \
         tmp/hardening_train_registry/
@@ -149,12 +150,6 @@ done
 
 # ---------------------------------------------------------------- 7. determinism rerun of the reference
 [ -e "$R/ref_test2/scores_test.json" ] || hidden_test ref_test2
-
-# ---------------------------------------------------------------- 7b. exploration: other adaptation regimes (visible slice)
-restore_outputs
-if [ ! -e "$H/regimes/tent_long_dynamic.npz" ]; then
-  python -m redteam.hardening.regimes 2>&1 | tee "$H/regimes.log" || true
-fi
 
 # ---------------------------------------------------------------- 8. restore + summarize + validate
 restore_outputs

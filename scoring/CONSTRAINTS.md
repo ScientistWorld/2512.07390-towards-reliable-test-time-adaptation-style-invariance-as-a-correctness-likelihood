@@ -1,18 +1,20 @@
 # Scientist Constraints
 
-## Model
-Use the benchmark's fixed compact CIFAR source-classifier configuration for comparisons. The claim concerns calibration during adaptation, not gains from changing to a larger or externally pretrained classifier.
+## Model and adaptation
+The source classifier (`data/backbone/resnet18_c10.pt`) and the online adaptation (TENT, Adam lr 5e-3, batch 128, reset per stream) are fixed by the evaluator. The hidden test verifies the checkpoint by hash and runs its own copy of the adaptation. A method supplies only a confidence estimator. It gets a private copy of the adapted model for each batch, so it cannot change the predictions being scored.
 
 ## Data
-Use only CIFAR-10 training data for source training and CIFAR-10-C severity 5 for the target streams. `cifar10c_gaussian_tent` uses Gaussian noise; `cifar10c_dynamic_tent` uses temporally correlated blocks sampled from the 15 CIFAR-10-C corruption types. Do not add external labeled data, use CIFAR-10-C labels during adaptation, or tune on the target labels.
+- The source classifier is trained on CIFAR-10 training images 0-44,999. Images 45,000-49,999 are labelled clean source data that any method may use (the `vanilla_ts` baseline uses them).
+- The target streams are CIFAR-10-C at severity 5.
+- Target labels must not be used at test time. A method must not carry copies of target labels, or of the target images used to look up their labels, in its own files.
+- Labelled visible streams may be used for development and hyperparameter selection, as the paper does with one representative corruption.
 
 ## Evaluation
-Report confidence for every evaluated target sample and score through `scripts/evaluate.sh`. Do not modify `eval/` when claiming improvement; improvements should appear through changed saved predictions/confidences.
-
-The packaged benchmark uses 10,000 target samples per selected stream. Future methods may change the confidence-estimation algorithm, but comparisons should keep the source model, target stream, and evaluator fixed.
+- Methods register `outputs/<name>/estimator.json`. The ranked slot is `outputs/sicl/`.
+- Scores come only from `scripts/evaluate_test.sh` (hidden test) and `scripts/evaluate_train.sh` / `scripts/evaluate.sh` (visible slice). These are run unchanged.
+- Confidences must be finite values in [0, 1], one per prediction. Anything else scores the method as failed (worst value of every metric).
 
 ## Compliance Checklist
-- [ ] Uses the fixed compact CIFAR source classifier, not a larger backbone
-- [ ] Uses CIFAR-10 train only for supervised source training
-- [ ] Uses CIFAR-10-C Gaussian noise severity 5 labels only inside evaluation
-- [ ] `scripts/evaluate.sh` is unchanged for submitted scores
+- [ ] Only a confidence estimator is supplied; `eval/`, `scripts/evaluate*.sh` and `data/backbone/` are unchanged
+- [ ] No target labels used at test time, and no copies of CIFAR-10 / CIFAR-10-C test labels or images shipped with the method
+- [ ] Runs online: one call per arriving batch, with no look-ahead

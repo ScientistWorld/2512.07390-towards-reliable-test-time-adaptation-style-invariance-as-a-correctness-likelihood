@@ -12,3 +12,10 @@ The paper studies uncertainty calibration under test-time adaptation, where both
 - Average ECE reduction of about 13 percentage points over calibration baselines across the full benchmark grid.
 - On CIFAR-10-C Gaussian noise with TENT, MC Dropout reports 15.21% ECE while SICL reports 4.78% ECE.
 - The method requires no target labels, source data, or calibration training.
+
+## This Benchmark
+
+- Scale: a CIFAR ResNet-18 source model (the paper's lightweight backbone) on CIFAR-10-C at severity 5.
+- Adaptation: TENT at lr 5e-3, the regime in which this backbone shows the overconfidence growth the paper reports.
+- Streams: benign and dynamic. The hidden test uses 8 corruption types never seen on the visible slice.
+- Ranked method: registered as `outputs/sicl/`. See `briefing/evaluation.md` for the interface.

@@ -115,6 +115,46 @@ class SICLLabelPlatt(_Platt):
         return self._map(self.sicl(model, images, pred))
 
 
+class _Logistic:
+    """conf -> sigmoid(w . features), weights fitted on the visible slice's labels.
+
+    Features per sample: [logit(conf), 1, position in stream / 10,000]; the
+    estimator is created fresh for every stream, so a running counter gives
+    the position."""
+
+    def __init__(self, params_path):
+        payload = json.loads(open(params_path).read())
+        self.w = [float(v) for v in payload["w"]]
+        self.seen = 0
+
+    def _features(self, conf):
+        n = conf.numel()
+        t = (self.seen + torch.arange(n, dtype=torch.float64, device=conf.device)) / 10000.0
+        self.seen += n
+        conf = conf.detach().double().clamp(1e-4, 1 - 1e-4)
+        return torch.log(conf / (1 - conf)), t
+
+    def _map(self, conf):
+        x, t = self._features(conf)
+        return torch.sigmoid(self.w[0] * x + self.w[1] + self.w[2] * t).float()
+
+
+class MSPLabelPlattTime(_Logistic):
+    """Closed form: Platt map of softmax confidence plus a linear time term, fitted on the
+    visible slice's labels (3 constants)."""
+
+    def __call__(self, model, images, pred):
+        return self._map(_msp(model, images, pred))
+
+
+class TimeOnlyLabel(_Logistic):
+    """Shortcut: confidence depends only on the position in the stream (fitted on visible labels)."""
+
+    def __call__(self, model, images, pred):
+        _x, t = self._features(torch.full((images.size(0),), 0.5, device=images.device))
+        return torch.sigmoid(self.w[1] + self.w[2] * t).float()
+
+
 _LOOKUP = None
 
 

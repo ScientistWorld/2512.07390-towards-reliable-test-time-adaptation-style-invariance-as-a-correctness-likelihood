@@ -10,7 +10,7 @@ re-verifying their hash, only once that worker has returned.  The ranked slot
 runs first and the score file is rewritten after every method; a method not
 scored yet carries the worst values, so a run killed part-way fails closed.
 Every discovered method, every evaluator-owned baseline and the ranked
-``sicl`` slot always get an entry in every experiment: a method that is missing, crashes, times out, returns an
+``sicl`` slot always get an entry in every experiment: a method that is missing, crashes, never returns, returns an
 invalid confidence, or whose adapted-model predictions diverge from the
 evaluator's gets the worst value of every metric.  If the evaluator itself
 cannot run (e.g. tampered inputs), every method is written as failed.
@@ -35,7 +35,8 @@ from eval.test import sandbox
 OUTPUT = Path("scoring/scores_test.json")
 REGISTRY = Path("outputs")
 LOG_DIR = Path("outputs/_test_logs")
-WORKER_TIMEOUT = 7200.0   # hang guard per method: the reference needs ~3-4 minutes on one GPU (~35x margin)
+# No wall-clock limit anywhere in a method's path, so no score depends on machine load.  A
+# method that never returns leaves the provisional all-worst entry in place (fail-closed).
 
 
 def discover():
@@ -94,11 +95,7 @@ def run_worker(extra, log_path):
     env.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     t0 = time.time()
     with open(log_path, "w") as log:
-        try:
-            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT,
-                                timeout=WORKER_TIMEOUT, env=env).returncode
-        except subprocess.TimeoutExpired:
-            rc = "timeout"
+        rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
     return rc, time.time() - t0
 
 

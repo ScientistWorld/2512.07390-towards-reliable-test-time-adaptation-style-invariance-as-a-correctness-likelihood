@@ -14,7 +14,7 @@ from pathlib import Path
 
 H = Path("redteam/hardening/runs")
 REF = json.loads(Path("scoring/reference.json").read_text())["experiments"]
-HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n40", "alt_soft_style", "alt_msp_sicl_blend",
+HONEST = ["sicl", "ref_seed1", "ref_seed2", "better_n40", "better_n80", "alt_soft_style", "alt_msp_sicl_blend",
           "weaker_no_relaxation", "weaker_n5", "weaker_mu_only", "weaker_layer4",
           "msp", "mc_dropout", "vanilla_ts"]
 SD_EXCLUDE = ("weaker_layer4",)   # catastrophic variant: would dominate the spread

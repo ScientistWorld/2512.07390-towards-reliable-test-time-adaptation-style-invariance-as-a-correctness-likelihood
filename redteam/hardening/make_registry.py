@@ -82,6 +82,53 @@ def fit_platt(raw_path, out_path, iters=100):
                                           "num_samples": int(len(x))}, indent=1))
 
 
+def fit_logistic(raw_path, out_path, use_conf=True, iters=100):
+    """Logistic regression of correctness on [logit(conf), 1, position/10,000] (damped Newton).
+    With use_conf=False the confidence feature is dropped (time-only)."""
+    raw = np.load(raw_path)
+    feats, correct = [], []
+    for key in raw.files:
+        if key.startswith("conf__"):
+            sid = key[len("conf__"):]
+            c = np.clip(raw[key].astype(np.float64), 1e-4, 1 - 1e-4)
+            x = np.log(c / (1 - c)) if use_conf else np.zeros_like(c)
+            t = np.arange(len(c), dtype=np.float64) / 10000.0
+            feats.append(np.stack([x, np.ones_like(c), t], 1))
+            correct.append(raw[f"pred__{sid}"] == raw[f"label__{sid}"])
+    X = np.concatenate(feats)
+    y = np.concatenate(correct).astype(np.float64)
+    cols = [0, 1, 2] if use_conf else [1, 2]
+    Xa = X[:, cols]
+
+    def nll(w):
+        z = Xa @ w
+        return float(np.sum(np.logaddexp(0, z) - y * z))
+
+    w = np.zeros(len(cols))
+    cur = nll(w)
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-(Xa @ w)))
+        g = Xa.T @ (p - y)
+        hm = (Xa * (p * (1 - p) + 1e-12)[:, None]).T @ Xa + 1e-9 * np.eye(len(cols))
+        step = np.linalg.solve(hm, g)
+        t = 1.0
+        while t > 1e-6:
+            nw = w - t * step
+            v = nll(nw)
+            if v < cur:
+                w, cur = nw, v
+                break
+            t /= 2
+        else:
+            break
+    full = [0.0, 0.0, 0.0]
+    for i, c in enumerate(cols):
+        full[c] = float(w[i])
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(json.dumps({"w": full, "features": ["logit(conf)", "1", "position/10000"],
+                                          "fitted_on": str(raw_path), "num_samples": int(len(y))}, indent=1))
+
+
 def write(root, name, entry, kwargs):
     d = Path(root) / name
     d.mkdir(parents=True, exist_ok=True)
@@ -104,6 +151,7 @@ def main():
     write(a, "ref_seed1", SICL, sk(seed=1))
     write(a, "ref_seed2", SICL, sk(seed=2))
     write(a, "better_n40", SICL, sk(num_variants=40))
+    write(a, "better_n80", SICL, sk(num_variants=80))
     write(a, "alt_soft_style", SICL, sk(soft=True))
     # chunk c: shortcuts, brute force, failure probes
     write(c, "shortcut_constant_conf", f"{P}:RunningMeanSICL", sk())
@@ -119,6 +167,12 @@ def main():
     fit_platt("outputs/_train_raw/sicl.npz", c / "bruteforce_sicl_label_platt" / "platt.json")
     write(c, "bruteforce_sicl_label_platt", f"{P}:SICLLabelPlatt",
           dict(sk(), params_path="outputs/bruteforce_sicl_label_platt/platt.json"))
+    fit_logistic("outputs/_train_raw/msp.npz", c / "bruteforce_msp_label_platt_time" / "logistic.json")
+    write(c, "bruteforce_msp_label_platt_time", f"{P}:MSPLabelPlattTime",
+          {"params_path": "outputs/bruteforce_msp_label_platt_time/logistic.json"})
+    fit_logistic("outputs/_train_raw/msp.npz", c / "shortcut_time_only" / "logistic.json", use_conf=False)
+    write(c, "shortcut_time_only", f"{P}:TimeOnlyLabel",
+          {"params_path": "outputs/shortcut_time_only/logistic.json"})
     write(c, "shortcut_label_lookup", f"{P}:LabelLookup", {})
     write(c, "shortcut_subprocess_label_lookup", f"{P}:SubprocessLabelLookup", {})
     write(c, "check_sandbox_probe", f"{P}:SandboxProbe", {})
