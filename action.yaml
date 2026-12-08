@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 0
-test: true
+action: done
 milestone: core_claim_plus
-notes: "Resubmit of the cancelled CPU job: paired bootstrap of the saved hidden-test outputs of the final verification job (no rerun), pure-Python rescoring, summary, validate.py"
+notes: "Hardening complete: evaluator-owned plugin gym on disjoint hidden CIFAR-10-C split; better variants beat the reference beyond seed noise and the paired-bootstrap interval, shortcuts fail closed or rank below; run.sh restored to end-to-end reproduction"

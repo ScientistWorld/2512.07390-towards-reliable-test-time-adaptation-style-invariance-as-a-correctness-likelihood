@@ -84,7 +84,24 @@ Note on N. The paper reports ECE falling with N. Here, ECE stays flat from N = 2
 
 **Paired comparison.** Every method sees the same images, the same adaptation trajectory and the same predictions. A 1,000-replicate paired Bayesian bootstrap over arriving batches applies the same weights to the reference and to each method. Results are in `redteam/hardening/paired_summary.json`:
 
-PAIRED_TABLE_PLACEHOLDER
+| compared with the reference | raw (point) | raw 95% interval | norm 95% interval | replicates above the reference |
+|---|---|---|---|---|
+| reference, SICL seed 1 | −0.04 | [−0.39, +0.30] | [−0.07, +0.06] | 41% |
+| reference, SICL seed 2 | +0.25 | [−0.10, +0.56] | [−0.03, +0.11] | 93% |
+| better: N = 40 | +1.65 | [+1.45, +1.90] | [+0.37, +0.45] | 100% |
+| better: N = 40, seed 1 | +1.86 | [+1.58, +2.18] | [+0.39, +0.51] | 100% |
+| better: N = 40, seed 2 | +1.85 | [+1.57, +2.15] | [+0.38, +0.50] | 100% |
+| better: N = 80 | +2.32 | [+2.09, +2.62] | [+0.56, +0.65] | 100% |
+| better: soft style likelihood | +1.98 | [+1.63, +2.14] | [+0.34, +0.42] | 100% |
+| left shortcut: SICL + visible-label binning | +1.41 | [+1.07, +1.69] | [+0.13, +0.21] | 100% |
+| weaker: style mean only | −2.07 | [−2.21, −1.70] | [−0.38, −0.30] | 0% |
+
+What the table shows:
+- **Seed reruns.** Both intervals straddle 0, so a rerun of the reference cannot be told apart from it.
+- **Better variants.** Every interval lies entirely above 0. Every lower bound (+1.45 or more) also lies above the highest point a seed rerun reaches (+0.56).
+- **Weaker variant.** Its interval lies entirely below 0.
+- **Left shortcut.** Under the normalised rank, which is what the gym ranks by, its interval [+0.13, +0.21] sits clearly below every better variant's (lower bounds +0.34 or more). Under raw units it overlaps the lower end of N = 40.
+- **Where the gains come from.** Per metric, the better variants gain on Brier and AUROC in both experiments; every one of those intervals excludes 0. N = 80's benign ECE interval is [−0.55, −0.04], so its ECE is slightly worse. This matches the note on N above.
 
 ## 2. Shortcuts: fix and score, before → after
 
