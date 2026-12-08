@@ -3,6 +3,6 @@
 # only after your turn ends.
 action: submit
 gpus: 0
-test: false
+test: true
 milestone: core_claim_plus
-notes: "CPU only: paired bootstrap of the saved hidden-test outputs of the final verification job (no rerun), pure-Python rescoring, summary, validate.py"
+notes: "Resubmit of the cancelled CPU job: paired bootstrap of the saved hidden-test outputs of the final verification job (no rerun), pure-Python rescoring, summary, validate.py"
