@@ -1,0 +1,9 @@
+{
+  "entry": "method.sicl:SICLEstimator",
+  "kwargs": {
+    "num_variants": 20,
+    "sensitivity": 32.0,
+    "layer": "layer1",
+    "seed": 0
+  }
+}
